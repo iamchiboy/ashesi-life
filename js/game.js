@@ -1428,11 +1428,13 @@ function penaltyGame() {
     openModal();
     const el = $('mini'); el.classList.add('show');
     const c = $('miniCanvas'), g = c.getContext('2d');
-    let shot = 0, goals = 0, phase = 'aim', t = 0, aimX = 0, keeperX = 0, result = '', resultT = 0, ballT = 0;
+    let shot = 0, goals = 0, phase = 'aim', t = 0, aimX = 0, keeperX = 0, result = '', resultT = 0, ballT = 0, lastT = performance.now();
     const zone = 0.16 + G.stats.fitness / 600;
-    const loop = () => {
+    // timed in real seconds, so it plays the same on 30 Hz phones and 144 Hz monitors
+    const loop = (now = performance.now()) => {
       if (!miniGame) return;
-      t += 1 / 60;
+      const fdt = U.clamp((now - lastT) / 1000, 0, 0.1); lastT = now;
+      t += fdt;
       g.clearRect(0, 0, c.width, c.height);
       g.fillStyle = '#2f8f3f'; g.fillRect(0, 0, c.width, c.height);
       for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#37a047' : '#2f8f3f'; g.fillRect(0, i * 60, c.width, 60); }
@@ -1450,7 +1452,7 @@ function penaltyGame() {
       ART.drawPerson(g, kx, 185, { skin: '#4a2f1d', hair: 'short', hairColor: '#111', top: '#f1c40f', bottom: '#111', bottomType: 'shorts' }, 0, 0, { scale: 3, moving: false });
       // ball
       let bx = 300, by = 320;
-      if (phase === 'shot') { ballT = Math.min(1, ballT + 0.05); bx = 300 + (ax - 300) * ballT; by = 320 - 200 * ballT; }
+      if (phase === 'shot') { ballT = Math.min(1, ballT + fdt * 3); bx = 300 + (ax - 300) * ballT; by = 320 - 200 * ballT; }
       g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 9, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(bx, by, 3, 0, 7); g.fill();
       // aim marker
       if (phase === 'aim') { g.strokeStyle = '#ff0'; g.lineWidth = 3; g.beginPath(); g.arc(ax, 110, 14, 0, 7); g.stroke(); g.beginPath(); g.moveTo(ax - 20, 110); g.lineTo(ax + 20, 110); g.moveTo(ax, 90); g.lineTo(ax, 130); g.stroke(); }
@@ -1465,7 +1467,7 @@ function penaltyGame() {
         if (!saved) { goals++; sfx('good'); } else sfx('bad');
         resultT = 1.2;
       }
-      if (result) { resultT -= 1 / 60; if (resultT <= 0) { result = ''; shot++; phase = 'aim'; ballT = 0; t = Math.random() * 5; if (shot >= 5) { finish(); return; } } }
+      if (result) { resultT -= fdt; if (resultT <= 0) { result = ''; shot++; phase = 'aim'; ballT = 0; t = Math.random() * 5; if (shot >= 5) { finish(); return; } } }
       requestAnimationFrame(loop);
     };
     const shoot = () => { if (phase === 'aim') { phase = 'shot'; keeperX = (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 120) * (Math.random() < 0.5 + zone ? 1 : 0); } };

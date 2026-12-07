@@ -193,6 +193,27 @@
   .tb { position: fixed; width: 64px; height: 64px; border-radius: 50%; background: rgba(122,31,43,.85); color: #fff; font-weight: 800; font-size: 20px; border: 2px solid var(--gold); z-index: 20; }
   #tE { right: 30px; bottom: 100px; } #tM { right: 104px; bottom: 30px; } #tP { right: 30px; bottom: 180px; display: none; }
   @media (max-width: 760px) { #stats { width: 190px; padding: 8px 10px; } #hClock { font-size: 22px; } #minimapWrap, #minimap { width: 130px; height: 130px; } #objective { top: 150px; width: 210px; } #objText { font-size: 12px; } #legend { display: none; } #ccLeft { display: none; } #bannerTitle { font-size: 32px; } }
+  /* ---- phones: touch controls only while playing, and a HUD that doesn't overlap */
+  body.touch:not(.playing) #touchUI { display: none; }
+  body.touch #pauseBtn { right: 136px; top: 14px; bottom: auto; width: 42px; height: 42px; font-size: 18px; border-radius: 12px; }
+  body.touch #prompt { bottom: 200px; max-width: 86vw; }
+  @media (max-width: 520px) {
+    #stats { width: 190px; transform: scale(.8); transform-origin: top left; left: 8px; top: 8px; }
+    #minimapWrap, #minimap { width: 112px; height: 112px; }
+    #minimapWrap { right: 8px; top: 8px; }
+    #objective { top: 128px; right: 8px; width: calc(100vw - 186px); min-width: 170px; padding: 7px 9px; }
+    #objective * { font-size: 11.5px !important; line-height: 1.3; }
+    #workBadge { left: 8px !important; top: 180px !important; font-size: 12px !important; }
+    body.touch #pauseBtn { right: 128px; top: 8px; }
+    #toasts { top: 190px; width: 92vw; }
+    #toasts > * { font-size: 12.5px; }
+    #banner { bottom: 34%; transform: scale(.7); }
+    #phone { right: 8px; width: calc(100vw - 16px); height: min(720px, 94vh); border-radius: 26px; padding: 10px; }
+    #dialog { padding-left: 88px; min-height: 100px; }
+    #dlgPortrait { width: 64px !important; height: 64px !important; }
+    #menu { width: 96vw; }
+    #pause .panel, #credits .panel, #help .panel { width: 92vw; }
+  }
 </style>
 </head>
 <body>
@@ -221,7 +242,7 @@
 
 <div id="phone"><div id="phoneScreen">
   <div id="phoneHead"><span>📱 HillPhone</span><button id="phoneClose">✕</button></div>
-  <div id="phoneTabs"><button data-t="story" title="Story">⭐</button><button data-t="stats" title="Stats">📊</button><button data-t="sched" title="Schedule">🗓️</button><button data-t="msgs" title="Messages">💬</button><button data-t="startup" title="Startup">🚀</button><button data-t="ride" title="Ride app">🚗</button><button data-t="settings" title="Settings">⚙️</button></div>
+  <div id="phoneTabs"><button data-t="story" title="Story">⭐</button><button data-t="stats" title="Stats">📊</button><button data-t="sched" title="Schedule">🗓️</button><button data-t="tasks" title="Tasks &amp; deadlines">📋</button><button data-t="msgs" title="Messages">💬</button><button data-t="startup" title="Startup">🚀</button><button data-t="ride" title="Ride app">🚗</button><button data-t="settings" title="Settings">⚙️</button></div>
   <div id="phoneBody"></div>
 </div></div>
 
@@ -320,5 +341,6 @@
 <script src="js/fx.js"></script>
 <script src="js/interior.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/workload.js"></script>
 </body>
 </html>
