@@ -234,7 +234,7 @@ function checkClasses() {
   if (to <= from) return;
   for (let d = dayOf(from); d <= dayOf(to); d++) {
     for (const c of classesOn(d)) {
-      const end = c.start + 25;
+      const end = c.start + CLASS_LEN;
       if (end > from && end <= to && !G.classLog[c.key]) {
         G.classLog[c.key] = 'missed';
         courseRec(c.course).tot++;
@@ -243,6 +243,17 @@ function checkClasses() {
     }
   }
   G.classChecked = to;
+}
+const REMINDED = new Set();
+function classReminders() {
+  if (dayOf() < 1 || G.inside && G.inside.kind === 'class') return;
+  for (const c of classesOn(dayOf())) {
+    if (G.classLog[c.key]) continue;
+    const left = c.start - G.time, C = COURSES[c.course], pl = W.placeById(C.place);
+    const far = !pl || U.dist(G.player.x, G.player.y, pl.x, pl.y) > 120;
+    if (left <= 30 && left > 10 && !REMINDED.has(c.key + 'a')) { REMINDED.add(c.key + 'a'); sfx('blip'); toast(`📚 ${C.short} starts at ${clockStr(c.start)} in ${C.room} (${C.place}). More than ${LATE_LIMIT} min late = absent!`, 'obj'); }
+    if (left <= 8 && left > 0 && far && !REMINDED.has(c.key + 'b')) { REMINDED.add(c.key + 'b'); sfx('bad'); toast(`⏰ ${C.short} starts in ${Math.ceil(left)} min! Hurry to ${C.place}.`, 'warn'); }
+  }
 }
 function courseRec(k) { return (G.courses[k] = G.courses[k] || { att: 0, tot: 0, quiz: [] }); }
 function activeCourses() { return ['lead', 'comm', 'calc', 'fde', G.track]; }
@@ -862,10 +873,12 @@ const FN = { f: ['Ama', 'Akosua', 'Efua', 'Abena', 'Adwoa', 'Esi', 'Yaa', 'Afua'
 function npcName(n) { if (!n.nm) n.nm = U.pick(Math.random, n.look.female ? FN.f : FN.m); return n.nm; }
 
 // ------------------------------------------------------------ PLACE MENUS
+// Ashesi rule: more than 5 minutes late = marked absent. Classes last 75 minutes.
+const LATE_LIMIT = 5, CLASS_LEN = 75;
 function activeClassAt(placeId) {
   const now = G.time;
   for (const c of classesOn(dayOf())) {
-    if (COURSES[c.course].place === placeId && now >= c.start - 20 && now <= c.start + 25 && !G.classLog[c.key]) return c;
+    if (COURSES[c.course].place === placeId && now >= c.start - 20 && now <= c.start + CLASS_LEN && !G.classLog[c.key]) return c;
   }
   return null;
 }
@@ -883,7 +896,16 @@ async function attendClass(c) {
     eng: ["Today: circuits. Ohm's law will be your best friend.", 'Engineering is about solving real problems: water, power, transport.'],
     biz: ['Supply and demand: why does tomato price rise in the lean season?', 'Today: how businesses in Makola set prices.'],
   }[c.course];
-  if (late) await say(lecturer ? C.lecturer : null, `${G.name}, you're late. Please take a seat quietly.`);
+  if (G.time > c.start + LATE_LIMIT) {
+    const mins = Math.floor(G.time - c.start);
+    const rec0 = courseRec(c.course);
+    G.classLog[c.key] = 'late'; rec0.tot++;
+    addStat('rep', -1); sfx('bad');
+    const ch = await choose(lecturer ? C.lecturer : null, `${G.name}, class started at ${clockStr(c.start)}. You are ${mins} minutes late, and the rule is clear: more than ${LATE_LIMIT} minutes late means you are marked absent. You may still sit in and listen.`, ['Sit in quietly (you learn, but you are still absent)', 'Leave']);
+    toast(`❌ Marked absent: ${C.short} (${mins} min late)`, 'warn');
+    if (ch === 0) { G.know[c.course] = Math.min(100, (G.know[c.course] || 0) + 4); advanceTime(Math.max(15, c.start + CLASS_LEN - G.time), { work: 1.2 }); }
+    return;
+  }
   await say(C.lecturer, U.pick(Math.random, intros) + ' Quick quiz!');
   const score = await quiz(c.course, 3);
   const rec = courseRec(c.course);
@@ -891,7 +913,7 @@ async function attendClass(c) {
   G.classLog[c.key] = 'attended';
   G.counters.classes++;
   G.know[c.course] = Math.min(100, (G.know[c.course] || 0) + 8);
-  advanceTime(Math.max(30, c.start + 75 - G.time), { work: 1.4 });
+  advanceTime(Math.max(30, c.start + CLASS_LEN - G.time), { work: 1.4 });
   addStat('stress', 4);
   toast(`📘 Class done: ${Math.round(score * 100)}% on the quiz. GPA: ${gpa() != null ? gpa().toFixed(2) : '—'}`);
 }
@@ -984,7 +1006,7 @@ async function placeMenu(pl) {
   if (t === 'class') {
     const c = activeClassAt(pl.id);
     const items = [];
-    if (c) items.push({ label: `Attend ${COURSES[c.course].name}`, sub: `${COURSES[c.course].room} · with ${CAST[COURSES[c.course].lecturer].name} · starts ${clockStr(c.start)}`, star: true, act: () => attendClass(c) });
+    if (c) items.push({ label: `Attend ${COURSES[c.course].name}`, sub: G.time > c.start + LATE_LIMIT ? `Started at ${clockStr(c.start)}. You are ${Math.floor(G.time - c.start)} min late: marked absent, but you can sit in` : `${COURSES[c.course].room} · with ${CAST[COURSES[c.course].lecturer].name} · starts ${clockStr(c.start)} · be seated by ${clockStr(c.start + LATE_LIMIT)}`, star: G.time <= c.start + LATE_LIMIT, act: () => attendClass(c) });
     const next = nextClass();
     items.push({ label: 'Study in an empty classroom (2h)', act: () => studySession(pl.name) });
     if (pl.id === 'A1') items.push({ label: 'Visit the administrative offices', sub: 'Registry · Finance · Student Life', act: () => adminOffices() });
@@ -1575,8 +1597,8 @@ function renderPhone() {
       <p class="muted">Inventory: ${G.inventory.length ? G.inventory.join(', ') : 'empty'}</p>`;
   } else if (phoneTab === 'sched') {
     const nc = nextClass();
-    el.innerHTML = `<h3>Weekly Schedule</h3><p class="muted">Arrive within 20 min before / 25 min after the start time. Each class has a quick quiz.</p>
-      <table class="tbl">${[1, 2, 3, 4, 5].map((d) => `<tr><th>${DAYS[d].slice(0, 3)}</th><td>${SCHEDULE[d].map(([h, k]) => { const ck = courseOf(k), C = COURSES[ck]; return `${U.pad2(Math.floor(h))}:${h % 1 ? '30' : '00'} <b>${C.short}</b> <span class="code">${C.place}</span> <small>${C.room}</small>`; }).join('<br>')}</td></tr>`).join('')}</table>
+    el.innerHTML = `<h3>Weekly Schedule</h3><p class="muted">Classes last 75 minutes. Be in your seat on time: <b>more than 5 minutes late = marked absent</b>. You get a reminder 30 minutes before each class. Each class has a quick quiz.</p>
+      <table class="tbl">${[1, 2, 3, 4, 5].map((d) => `<tr><th>${DAYS[d].slice(0, 3)}</th><td>${SCHEDULE[d].map(([h, k]) => { const ck = courseOf(k), C = COURSES[ck]; return `${U.pad2(Math.floor(h))}:${U.pad2(Math.round((h % 1) * 60))}–${clockStr(h * 60 + CLASS_LEN)} <b>${C.short}</b> <span class="code">${C.place}</span> <small>${C.room}</small>`; }).join('<br>')}</td></tr>`).join('')}</table>
       ${nc ? `<div class="objbox">Next: <b>${COURSES[nc.course].name}</b> · ${DAYS[nc.day % 7]} ${clockStr(nc.start)} in ${COURSES[nc.course].room} (${COURSES[nc.course].place}) <button class="small" onclick="setWaypointCode('${COURSES[nc.course].place}')">📍 Set waypoint</button></div>` : ''}`;
   } else if (phoneTab === 'msgs') {
     G.unread = 0;
@@ -2002,7 +2024,7 @@ function frame(now) {
       updatePlayer(dt);
       G.time += dt * 1.0;
       tickNeeds(dt * 1.0);
-      dailyCheck(); checkClasses();
+      dailyCheck(); checkClasses(); classReminders();
       needsCheck(dt);
       storyAuto();
     }

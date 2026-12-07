@@ -20,12 +20,14 @@ const COURSES = {
   biz: { name: 'Principles of Economics & Business', short: 'Economics & Business', place: 'A8', room: 'Nutor Hall 216', lecturer: 'drBoateng' },
 };
 // weekday (1=Mon..5=Fri) -> list of [hour, courseKey or 'track']
+// Ashesi-style day: classes run between 08:00 and 16:30, 75 minutes each, at most 3 a day.
+// Slots: 08:00, 09:30, 11:00, (lunch), 13:30, 15:15 (ends 16:30).
 const SCHEDULE = {
-  1: [[9, 'lead'], [13.5, 'calc']],
-  2: [[10.5, 'comm'], [14, 'track']],
-  3: [[9, 'lead'], [13.5, 'calc']],
-  4: [[10.5, 'comm'], [14, 'track']],
-  5: [[9, 'fde']],
+  1: [[8, 'lead'], [11, 'calc'], [13.5, 'track']],
+  2: [[8, 'comm'], [11, 'fde'], [15.25, 'calc']],
+  3: [[9.5, 'lead'], [11, 'calc'], [15.25, 'track']],
+  4: [[8, 'comm'], [11, 'fde'], [13.5, 'track']],
+  5: [[9.5, 'lead'], [13.5, 'fde']],
 };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 

@@ -6,10 +6,10 @@
 // State lives in G.flags.sports so it is saved with the game.
 
 const SPORT_CLUBS = {
-  football: { name: 'Ashesi Football Club', short: 'Football', icon: '⚽', venue: 'field', days: [2, 4], from: 16.5, to: 18.5, captain: 'Kwabena Ofori', drill: ['Passing drills in triangles', 'Small-sided game, 5 vs 5', 'Shooting practice at both goals'], game: 'Penalty shootout', color: '#2f8f3f' },
+  football: { name: 'Ashesi Football Club', short: 'Football', icon: '⚽', venue: 'field', days: [2, 4], from: 16.75, to: 18.75, captain: 'Kwabena Ofori', drill: ['Passing drills in triangles', 'Small-sided game, 5 vs 5', 'Shooting practice at both goals'], game: 'Penalty shootout', color: '#2f8f3f' },
   basketball: { name: 'Ashesi Basketball Club', short: 'Basketball', icon: '🏀', venue: 'S3a', days: [1, 3], from: 17, to: 19, captain: 'Malik Bello', drill: ['Lay-up lines', 'Pick-and-roll practice', 'Full-court scrimmage'], game: 'Free throws', color: '#d35400' },
   volleyball: { name: 'Ashesi Volleyball Club', short: 'Volleyball', icon: '🏐', venue: 'S3b', days: [2, 5], from: 17, to: 19, captain: 'Esinam Agbo', drill: ['Serving and receiving', 'Setting and spiking', 'Six-a-side match'], game: 'Serves', color: '#2980b9' },
-  tabletennis: { name: 'Ashesi Table Tennis Club', short: 'Table tennis', icon: '🏓', venue: 'S2', days: [3, 6], from: 16, to: 18, captain: 'Chen Wei Mensah', drill: ['Forehand and backhand rallies', 'Serve practice', 'Club ladder matches'], game: 'Rally returns', color: '#c0392b' },
+  tabletennis: { name: 'Ashesi Table Tennis Club', short: 'Table tennis', icon: '🏓', venue: 'S2', days: [3, 6], from: 17, to: 19, captain: 'Chen Wei Mensah', drill: ['Forehand and backhand rallies', 'Serve practice', 'Club ladder matches'], game: 'Rally returns', color: '#c0392b' },
   athletics: { name: 'Ashesi Athletics Club', short: 'Athletics', icon: '🏃', venue: 'field', days: [1, 4], from: 6, to: 7.5, captain: 'Ruth Achieng', drill: ['400 m repeats on the track', 'Sprint starts', 'Long easy run around campus'], game: 'Sprint race', color: '#8e44ad' },
 };
 const OPPONENTS = ['Class of 2027', 'Class of 2028', 'Class of 2029', 'The Faculty & Staff team', 'Class of 2027 Engineers', 'The Business Bulls'];

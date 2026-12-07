@@ -12,6 +12,9 @@ function hasInterior(pl) {
   if (pl.type === 'hall' && pl.id === G.hall) return true;
   return false;
 }
+// opening hours: academic buildings and the library close at night
+const BUILDING_HOURS = { class: [6, 22, 'Academic buildings'], library: [7, 23, 'The Warren Library'] };
+function buildingOpen(pl) { const h = pl && BUILDING_HOURS[pl.type]; if (!h) return true; const hr = hourNow(); return hr >= h[0] && hr < h[1]; }
 function storyTargetIs(id) { const s = STORY[G.story.i]; return s && targetId(s) === id; }
 
 // ------------------------------------------------------------ ROOM BUILDERS
@@ -27,7 +30,8 @@ function roomRng(pl) { return U.rng(pl.id.split('').reduce((a, c) => a * 31 + c.
 function buildClassroom(pl) {
   const r = roomRng(pl);
   const c = activeClassAt(pl.id);
-  const exam = storyTargetIs(pl.id) && /exam/i.test(objText(STORY[G.story.i]));
+  // the exam room is only set up while the exam hall is open (weekdays 08:00–18:00)
+  const exam = storyTargetIs(pl.id) && /exam/i.test(objText(STORY[G.story.i])) && isWeekday() && hourNow() >= 8 && hourNow() <= 18;
   const full = !!c || exam;
   const room = { kind: 'class', pl, w: 820, h: 560, floor: 'tiles', title: pl.name, furn: [], people: [], spots: [] };
   const roomName = c ? COURSES[c.course].room : exam ? `${pl.name}, exam room` : `${pl.name}, lecture room`;
@@ -225,6 +229,7 @@ interact = async function () {
     return;
   }
   if (near.kind === 'place' && hasInterior(near.o)) {
+    if (!buildingOpen(near.o)) { const h = BUILDING_HOURS[near.o.type]; G.busy = true; try { await say(null, `🔒 ${near.o.name} is locked for the night. ${h[2]} ${h[2].startsWith('The') ? 'is' : 'are'} open ${U.pad2(h[0])}:00–${U.pad2(h[1])}:00. You can study in your hall room.`); } finally { G.busy = false; } return; }
     G.busy = true;
     try { await enterInterior(near.o); } finally { G.busy = false; }
     return;
@@ -449,3 +454,14 @@ function drawFan(x, y, a) {
   ctx.fillStyle = '#d9cdb5'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.fill();
   ctx.restore();
 }
+
+// closing time: anyone still inside an academic building or the library is asked to leave
+let closingWarned = null;
+setInterval(() => {
+  const room = G.inside;
+  if (!room || G.mode !== 'play' || G.busy || G.modal || G.paused || buildingOpen(room.pl)) return;
+  if (closingWarned === room) return;
+  closingWarned = room;
+  toast(`🔒 ${room.pl.name} is closing for the night. Time to head home.`, 'warn');
+  exitInterior();
+}, 1000);

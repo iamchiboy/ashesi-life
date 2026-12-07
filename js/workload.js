@@ -85,12 +85,12 @@ function startGroupProject(day, week) {
   const presAt = pres ? pres.start : (day + 9) * 1440 + 14 * 60;
   const g = { id: gid, type: 'group', course: k, title: WK.groupTopics[k] || 'Group project', team, hours: 4, prog: 0, q: 0, meetings: 0, slack: false, due: presAt, presPlace: COURSES[k].place,
     steps: [
-      { id: gid + 'm1', kind: 'meet', title: 'Kick-off meeting', place: 'A2', from: (day + 1) * 1440 + 16 * 60, to: (day + 1) * 1440 + 19 * 60 },
-      { id: gid + 'm2', kind: 'meet', title: 'Check-in meeting', place: 'A4', from: (day + 6) * 1440 + 16 * 60, to: (day + 6) * 1440 + 19 * 60, checkin: true },
+      { id: gid + 'm1', kind: 'meet', title: 'Kick-off meeting', place: 'A2', from: (day + 1) * 1440 + 16.75 * 60, to: (day + 1) * 1440 + 19 * 60 },
+      { id: gid + 'm2', kind: 'meet', title: 'Check-in meeting', place: 'A4', from: (day + 6) * 1440 + 16.75 * 60, to: (day + 6) * 1440 + 19 * 60, checkin: true },
       { id: gid + 'p', kind: 'present', title: 'Final presentation', place: COURSES[k].place, from: presAt - 20, to: presAt + 60 },
     ] };
   w.tasks.push(g);
-  message(team[0].name, `Hi! We're in the same ${COURSES[k].short} group: me, ${team[1].name.split(' ')[0]}, ${team[2].name.split(' ')[0]} and you. Kick-off at the Warren Library tomorrow 16:00–19:00. Don't miss it 🙏`);
+  message(team[0].name, `Hi! We're in the same ${COURSES[k].short} group: me, ${team[1].name.split(' ')[0]}, ${team[2].name.split(' ')[0]} and you. Kick-off at the Warren Library tomorrow 16:45–19:00. Don't miss it 🙏`);
 }
 
 // ------------------------------------------------------------ DEADLINES, STRESS, BURNOUT (runs every frame)
@@ -231,7 +231,7 @@ async function runGroupStep(g, s) {
       await say(T(b), 'I can do the research. Who wants the slides?');
       await say(T(c), 'Eh… I have a lot this week. Put me on the easy part.');
       await choose(null, 'What do you take on?', ['The script and the presenting (4h of work)']);
-      await say(T(a), 'Great. Check-in at Jackson Hall next week, 16:00–19:00. Let\'s finish early this time!');
+      await say(T(a), 'Great. Check-in at Jackson Hall next week, 16:45–19:00. Let\'s finish early this time!');
       advanceTime(90, { work: 1.1 }); addStat('social', 6);
     } else if (s.kind === 'meet') {
       await say(T(a), `Check-in time. ${b.name.split(' ')[0]}, the research looks solid. My slides are almost done.`);
