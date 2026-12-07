@@ -1320,7 +1320,9 @@ const STORY = [
       const c = await choose('me', 'What do you do?', ['"No. I signed the Honor Code. I won\'t do it."', '"No. And I have to report this to the Honor Council."', '"…Send it."']);
       if (c === 0) { G.flags.honor = 'refused'; addStat('rep', 10); await say('jerome', 'Wow. Okay, Mr. Honor Code. Suit yourself.'.replace('Mr.', G.gender === 'female' ? 'Miss' : 'Mr.')); }
       else if (c === 1) { G.flags.honor = 'reported'; addStat('rep', 20); addStat('social', -5); await say('jerome', '…You\'re serious? Ei. Okay… maybe I deserve that.'); await say(null, 'You email the student Honor Council. It isn\'t easy, but it\'s right. The exam will be re-set.'); }
-      else { G.flags.honor = 'cheated'; addStat('rep', -10); await say('jerome', 'Smart. Check your WhatsApp.'); await say(null, 'Your phone buzzes. The answers. Your stomach feels heavy.'); }
+      else { G.flags.honor = 'cheated'; addStat('rep', -10); await say('jerome', 'Smart. Check your WhatsApp.'); await say(null, 'Your phone buzzes. The answers. Your stomach feels heavy.');
+        const f = await choose('jerome', 'Oh, and forward it to your study group, eh? Everybody should benefit.', ['"No. I’ll keep it to myself."', '"…Okay, I’ll forward it."']);
+        if (f === 1) { G.flags.sharedLeak = true; await say(null, 'You forward the file. Within minutes, it has been shared again… and again.'); } }
     },
   },
   { // 18
@@ -1339,7 +1341,7 @@ const STORY = [
         await say('drOwusu', `${G.name}, the Honor Council found that the leaked answers were shared widely. Several students submitted identical answers… including you. Can you explain?`);
         const c = await choose('me', 'What do you do?', ['Confess and take responsibility', 'Deny everything']);
         if (c === 0) { G.exams.mid = 0.3; addStat('rep', 5); G.flags.confessed = true; await say('drOwusu', 'Thank you for your honesty. You will receive a reduced grade and do community service in Berekuso. Leadership is about owning your mistakes.'); }
-        else { G.exams.mid = 0; G.flags.honorPenalty = true; addStat('rep', -20); await say('drOwusu', 'The evidence is clear. You will receive zero on this exam, and your case goes to the Honor Council. They will announce the sanction at the end of the year. Serious violations can mean suspension.'); }
+        else { G.exams.mid = 0; G.flags.honorPenalty = true; addStat('rep', -20); await say('drOwusu', 'The evidence is clear. You will receive zero on this exam, and your case goes to the Honor Council. They will announce the sanction at the end of the year. Serious violations can mean suspension, or even expulsion.'); }
       } else if (G.flags.honor === 'reported') {
         await say('drOwusu', 'I heard what you did. Reporting the leak took courage. That is exactly the kind of leader Ashesi exists to build. Thank you.'); addStat('rep', 5);
       }

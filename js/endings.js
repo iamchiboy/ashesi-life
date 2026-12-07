@@ -61,10 +61,30 @@ const SCENES = {
   async honor() {
     sceneAt('A1');
     await fade(`${cardOf('honor')}<br><small>Radichel Hall · a closed meeting room</small>`, 1800);
-    await say(EP.council, `${G.name}, the Honor Council has reviewed the midterm case. The leaked answers, the identical scripts, and your denial.`);
+    await say(EP.council, `${G.name}, the Honor Council has reviewed the midterm case: the leaked answers, the identical scripts, and your denial to Dr. Owusu.`);
+    if (G.flags.sharedLeak) await say(EP.council, 'We also found that you forwarded the answers to other students. Because of that, more people were involved.');
     await say('jerome', "I told them the truth. I'm sorry… I couldn't keep lying.");
-    await say(EP.council, 'The Council finds you responsible for violating the Honor Code. The sanction is suspension for one semester.');
-    await say('drOwusu', 'This is serious, but it does not have to define you. Use the time well, and come back ready to earn back trust.');
+    const c = await choose(EP.council, 'Before we decide, do you have anything to say?', ['"I took the answers, and I lied about it. I’m truly sorry."', '"I did nothing wrong. This is unfair."']);
+    // the Council weighs the violation
+    const w = G.flags.work, noShows = w ? w.done.filter((d) => d.how === 'no-show').length : 0;
+    const weight = [
+      ['Used leaked exam answers', 1],
+      ['Denied it when first asked', 1],
+      G.flags.sharedLeak && ['Spread the answers to other students', 2],
+      c === 1 ? ['Kept denying at the hearing', 2] : ['Admitted the truth at the hearing', -1],
+      noShows > 0 && ['Earlier record: missed a group presentation', 1],
+    ].filter(Boolean);
+    const total = weight.reduce((s, x) => s + x[1], 0);
+    G.flags.verdict = total >= 5 ? 'expelled' : 'suspended';
+    G.flags.verdictWhy = weight.map((x) => x[0]);
+    await say(EP.council, 'The Council considered: ' + weight.map((x) => x[0].toLowerCase()).join('; ') + '.');
+    if (G.flags.verdict === 'expelled') {
+      await say(EP.council, 'Given the weight of these violations, the Council finds you responsible and you are expelled from Ashesi University.');
+      await say('drOwusu', "I'm sorry it has come to this. I hope you carry this lesson wherever you go next.");
+    } else {
+      await say(EP.council, `The Council finds you responsible for violating the Honor Code. ${c === 0 ? 'Your honesty today was taken into account. ' : ''}The sanction is suspension for one semester.`);
+      await say('drOwusu', 'This is serious, but it does not have to define you. Use the time well, and come back ready to earn back trust.');
+    }
   },
   async probation() {
     sceneAt('A1');
@@ -141,8 +161,8 @@ showEnding = async function () {
   const back = { x: G.player.x, y: G.player.y };
   G.busy = true;
   try {
-    for (const k of e) await SCENES[k]();
-    await closingScene(e);
+    for (const k of e) { await SCENES[k](); if (G.flags.verdict === 'expelled') break; }
+    if (G.flags.verdict === 'expelled') await expelledFarewell(); else await closingScene(e);
   } finally { G.busy = false; }
   setPlayerPos(back.x, back.y); ACTORS.length = 0;
   const done = _en_showEnding();
@@ -154,10 +174,37 @@ showEnding = async function () {
     titles.insertAdjacentHTML('beforeend', extra.map((t) => `<span>${t}</span>`).join(''));
     titles.insertAdjacentHTML('beforebegin', `<p class="endings"><b>Your endings:</b> ${e.length ? e.map(cardOf).join(' · ') : '🌱 Survivor of First Year'}</p>`);
   }
-  if (e.includes('honor')) document.querySelector('#endBody .muted:last-child').textContent = 'Your suspension starts now. You will return to campus next semester.';
+  const last = document.querySelector('#endBody .muted:last-child');
+  if (G.flags.verdict === 'expelled') {
+    if (titles) titles.insertAdjacentHTML('afterbegin', '<span>⛔ Expelled</span>');
+    const en = document.querySelector('#endBody .endings'); if (en) en.innerHTML = '<b>Your ending:</b> ⛔ Expelled by the Honor Council';
+    if (last) last.textContent = 'This save has ended. Start a new game to climb the hill again, and choose differently.';
+    $('endContinue').textContent = 'Start a new game';
+    G.flags.expelled = true;
+    try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
+    await done;
+    location.reload();
+    return new Promise(() => {}); // the page is reloading to the title screen
+  }
+  if (e.includes('honor') && last) last.textContent = 'Your suspension starts now. You will return to campus next semester.';
   await done;
   if (e.includes('honor')) await serveSuspension();
 };
+
+async function expelledFarewell() {
+  sceneAt(G.hall || 'H1');
+  await fade('⛔ Expelled<br><small>Packing up your hall room</small>', 1800);
+  await say('roommate', `I can't believe you're leaving, ${G.name}. I'll help you carry your things to the gate.`);
+  await say('buddy', 'One bad choice, then a lie to cover it. I wish you had told the truth from the start.');
+  const gate = W.places.find((p) => p.type === 'gate');
+  if (gate) setPlayerPos(...roadsideNear(gate.x - 120, gate.y - 100));
+  ACTORS.length = 0;
+  await say('officer', `Take care of yourself, ${G.name}. Learn from this.`);
+  await say(null, 'You take one last look up the hill. Integrity, it turns out, was the real exam.');
+}
+// an expelled save is over: never write it again
+const _en_saveGame = saveGame;
+saveGame = function () { if (G.flags && G.flags.expelled) return; return _en_saveGame.apply(this, arguments); };
 
 // one semester at home, then back up the hill
 async function serveSuspension() {
