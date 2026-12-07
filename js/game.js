@@ -1566,8 +1566,8 @@ function renderPhone() {
     el.innerHTML = `<h3>${G.name}</h3><p class="muted">${MAJORS.find((m) => m.id === G.major).name} · Class of 2030 · ${hallName()}</p>
       ${bar('Energy', S.energy, '#f1c40f')}${bar('Food', S.hunger, '#e67e22')}${bar('Stress', S.stress, '#e74c3c')}${bar('Social', S.social, '#3498db')}${bar('Reputation', S.rep, '#9b59b6')}${bar('Fitness', S.fitness, '#2ecc71')}
       <h4>Academics: GPA ${gp != null ? gp.toFixed(2) : '—'}</h4>
-      <table class="tbl"><tr><th>Course</th><th>Attend</th><th>Quiz</th><th>Know</th></tr>
-      ${activeCourses().map((k) => { const c = G.courses[k] || { att: 0, tot: 0, quiz: [] }; return `<tr><td>${COURSES[k].short}</td><td>${c.att}/${c.tot}</td><td>${c.quiz.length ? Math.round((c.quiz.reduce((a, b) => a + b, 0) / c.quiz.length) * 100) + '%' : '—'}</td><td>${Math.round(G.know[k] || 0)}</td></tr>`; }).join('')}</table>
+      <table class="tbl"><tr><th>Course</th><th>Attend</th><th>Quiz</th><th>Grade</th></tr>
+      ${activeCourses().map((k) => { const c = G.courses[k] || { att: 0, tot: 0, quiz: [] }; return `<tr><td>${COURSES[k].short}</td><td>${c.att}/${c.tot}</td><td>${c.quiz.length ? Math.round((c.quiz.reduce((a, b) => a + b, 0) / c.quiz.length) * 100) + '%' : '—'}</td><td>${(() => { const p = typeof courseScore === 'function' ? courseScore(k) : null; return p == null ? '—' : `<b>${gradeOf(p)[1]}</b> ${Math.round(p)}%`; })()}</td></tr>`; }).join('')}</table><p class="muted">A+ 85+ · A 80 · B+ 75 · B 70 · C+ 65 · C 60 · D+ 55 · D 50 · below 50 fails</p>
       ${G.exams.mid != null ? `<p>Midterm: ${Math.round(G.exams.mid * 100)}%${G.exams.fin != null ? ` · Final: ${Math.round(G.exams.fin * 100)}%` : ''}</p>` : ''}
       <p class="muted">Inventory: ${G.inventory.length ? G.inventory.join(', ') : 'empty'}</p>`;
   } else if (phoneTab === 'sched') {

@@ -145,7 +145,7 @@ function closeTask(t, grade, how) {
   w.done.unshift({ title: t.title, grade, how, at: G.time });
   if (w.done.length > 30) w.done.length = 30;
   if (t.type === 'asg') {
-    w.grades.asg.push(grade || 0);
+    w.grades.asg.push(grade || 0); gradesFor(t.course).asg.push(grade || 0);
     if (how === 'missed') { addStat('stress', 8); toast(`❌ Missed deadline: ${t.title}. 0%.`, 'warn'); message(CAST[COURSES[t.course].lecturer] ? CAST[COURSES[t.course].lecturer].name : 'Lecturer', `I did not receive your ${t.title}. Please come to office hours.`); }
   }
 }
@@ -201,7 +201,7 @@ quiz = async function (course, n, title, opts = {}) {
   const t = w && w.tasks.find((q) => q.type === 'quiz' && q.course === course && Math.abs(G.time - q.due) < 120);
   if (!t) return _wk_quiz(course, n, title, opts);
   const score = await _wk_quiz(course, 5, 'Announced quiz', opts);
-  w.grades.bigQuiz.push(score);
+  w.grades.bigQuiz.push(score); gradesFor(course).bq.push(score);
   closeTask(t, score, 'taken');
   toast(`📝 Announced quiz: ${Math.round(score * 100)}%`, score >= 0.6 ? 'good' : 'warn');
   return score;
@@ -267,29 +267,45 @@ function finishGroup(g, noShow, qa = 0) {
   const slackHit = g.slack && !g.cover && !g.reported ? 0.12 : 0;
   let grade = noShow ? mine * 0.3 : U.clamp(0.45 * mine + 0.25 * teamWork + 0.15 * (g.meetings / 2) + 0.15 * qa - slackHit, 0, 1);
   w.tasks.splice(w.tasks.indexOf(g), 1);
-  w.grades.grp.push(grade);
+  w.grades.grp.push(grade); gradesFor(g.course).grp.push(grade);
   w.done.unshift({ title: g.title, grade, how: noShow ? 'no-show' : 'presented', at: G.time });
   if (noShow) { addStat('rep', -10); addStat('stress', 10); toast(`❌ You missed your group presentation! Group grade ${Math.round(grade * 100)}%`, 'warn'); message(g.team[0].name, 'Where were you?! We presented without you. Not cool.'); }
   else { addStat('stress', -12); addStat('social', 6); sfx('good'); toast(`🎉 Presentation done! Group grade ${Math.round(grade * 100)}%`, 'good'); }
 }
 
 // ------------------------------------------------------------ GPA: coursework, assignments, group work, quizzes, exams
-const _wk_gpa = gpa;
-gpa = function () {
-  const w = G.flags.work;
-  const base = _wk_gpa();
-  if (!w) return base;
-  const avg = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
-  const asg = avg(w.grades.asg), grp = avg(w.grades.grp), bq = avg(w.grades.bigQuiz);
-  if (asg == null && grp == null && bq == null) return base;
-  // blend: the existing grade (attendance, class quizzes, midsem, final) plus the new coursework
+// ------------------------------------------------------------ GPA: per-course grades on the Ghanaian 4.0 scale
+// Each course gets a percentage from its own components; the percentage becomes grade points
+// (A+ 85-100 and A 80-84 = 4.0, B+ 75-79 = 3.5, B 70-74 = 3.0, C+ 2.5, C 2.0, D+ 1.5, D 50-54 = 1.0,
+// below 50 = 0), and the GPA is the average of the course grade points.
+function gradesFor(k) {
+  const w = W$();
+  if (!w.grades.byCourse) w.grades.byCourse = {};
+  return (w.grades.byCourse[k] = w.grades.byCourse[k] || { asg: [], grp: [], bq: [] });
+}
+const GRADE_BANDS = [[85, 'A+', 4.0], [80, 'A', 4.0], [75, 'B+', 3.5], [70, 'B', 3.0], [65, 'C+', 2.5], [60, 'C', 2.0], [55, 'D+', 1.5], [50, 'D', 1.0], [0, 'E', 0]];
+function gradeOf(pct) { return GRADE_BANDS.find((b) => pct >= b[0]) || GRADE_BANDS[GRADE_BANDS.length - 1]; }
+// weights: attendance 10, in-class quizzes 15, assignments 25, group project 10, announced quizzes 5, midsem 15, final 20
+function courseScore(k) {
+  const c = G.courses[k], w = G.flags.work, avg = (a) => (a && a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
+  const bc = w && w.grades && w.grades.byCourse ? w.grades.byCourse[k] : null;
+  const legacy = w && w.grades && !w.grades.byCourse; // saves from before per-course tracking
   const parts = [];
-  if (base != null) parts.push([base / 4, 0.55]);
-  if (asg != null) parts.push([U.clamp((asg * 100 - 35) / 65, 0, 1), 0.25]);
-  if (grp != null) parts.push([U.clamp((grp * 100 - 35) / 65, 0, 1), 0.12]);
-  if (bq != null) parts.push([U.clamp((bq * 100 - 35) / 65, 0, 1), 0.08]);
-  const ws = parts.reduce((s, p) => s + p[1], 0);
-  return U.clamp((parts.reduce((s, p) => s + p[0] * p[1], 0) / ws) * 4, 0, 4);
+  if (c && c.tot > 0) parts.push([c.att / c.tot, 10]);
+  if (c && c.quiz.length) parts.push([avg(c.quiz), 15]);
+  const asg = bc ? avg(bc.asg) : legacy ? avg(w.grades.asg) : null; if (asg != null) parts.push([asg, 25]);
+  const grp = bc ? avg(bc.grp) : legacy ? avg(w.grades.grp) : null; if (grp != null) parts.push([grp, 10]);
+  const bq = bc ? avg(bc.bq) : null; if (bq != null) parts.push([bq, 5]);
+  if (G.exams.mid != null) parts.push([G.exams.mid, 15]);
+  if (G.exams.fin != null) parts.push([G.exams.fin, 20]);
+  if (!parts.length) return null;
+  let pct = (parts.reduce((s, p) => s + p[0] * p[1], 0) / parts.reduce((s, p) => s + p[1], 0)) * 100;
+  if (G.flags.honorPenalty) pct -= 15;
+  return U.clamp(pct, 0, 100);
+}
+gpa = function () {
+  const pts = activeCourses().map(courseScore).filter((p) => p != null).map((p) => gradeOf(p)[2]);
+  return pts.length ? pts.reduce((s, x) => s + x, 0) / pts.length : null;
 };
 
 // ------------------------------------------------------------ PLANNER (Phone → 📋 Tasks) & HUD
