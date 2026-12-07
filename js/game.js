@@ -1339,7 +1339,7 @@ const STORY = [
         await say('drOwusu', `${G.name}, the Honor Council found that the leaked answers were shared widely. Several students submitted identical answers… including you. Can you explain?`);
         const c = await choose('me', 'What do you do?', ['Confess and take responsibility', 'Deny everything']);
         if (c === 0) { G.exams.mid = 0.3; addStat('rep', 5); G.flags.confessed = true; await say('drOwusu', 'Thank you for your honesty. You will receive a reduced grade and do community service in Berekuso. Leadership is about owning your mistakes.'); }
-        else { G.exams.mid = 0; G.flags.honorPenalty = true; addStat('rep', -20); await say('drOwusu', 'The evidence is clear. You will receive zero on this exam and an Honor Code violation on your record. I hope you reflect on this.'); }
+        else { G.exams.mid = 0; G.flags.honorPenalty = true; addStat('rep', -20); await say('drOwusu', 'The evidence is clear. You will receive zero on this exam, and your case goes to the Honor Council. They will announce the sanction at the end of the year. Serious violations can mean suspension.'); }
       } else if (G.flags.honor === 'reported') {
         await say('drOwusu', 'I heard what you did. Reporting the leak took courage. That is exactly the kind of leader Ashesi exists to build. Thank you.'); addStat('rep', 5);
       }
