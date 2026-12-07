@@ -220,6 +220,13 @@
     #pause .panel, #credits .panel, #help .panel { width: 92vw; }
   }
 </style>
+<!-- Vercel Web Analytics (visitor counts). Loads only on the live site, not when testing locally. -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  if (location.protocol !== 'file:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    var vs = document.createElement('script'); vs.defer = true; vs.src = '/_vercel/insights/script.js'; document.head.appendChild(vs);
+  }
+</script>
 </head>
 <body>
 <canvas id="game"></canvas>
