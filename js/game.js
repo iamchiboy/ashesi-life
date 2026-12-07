@@ -1527,7 +1527,8 @@ async function showEnding() {
   if (S.rep >= 75) titles.push('🦁 Ethical Leader');
   if (G.startup) titles.push('🚀 Founder of ' + G.startup.name);
   if (S.social >= 70) titles.push('🤝 Campus Favourite');
-  if (G.flags.honor === 'cheated') titles.push('⚠️ Honor Code Violator');
+  if (G.flags.honor === 'cheated' && !G.flags.confessed) titles.push('⚠️ Honor Code Violator');
+  if (G.flags.confessed) titles.push('🌿 Owned My Mistake');
   if (!titles.length) titles.push('🌱 Survivor of First Year');
   $('endBody').innerHTML = `
     <div class="end-grid">
