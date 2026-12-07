@@ -699,3 +699,28 @@ ART.legendColor = function (code) {
   const k = code[0];
   return { A: '#f6d7b0', R: '#f3a63b', S: '#1f6fb5', O: '#12a39a', '0': '#12a39a', H: '#7b4a2e', C: '#a8cf3a', F: '#e8572e', U: '#6b2d8f' }[k];
 };
+
+// ---------- tree sprite cache (performance)
+// Drawing 100+ trees as vector shapes every frame is expensive on phones. Each tree variety is
+// drawn once into a high-resolution sprite and reused; the gentle sway is kept as a small offset.
+(function () {
+  const vector = ART.drawTree, cache = new Map(), RES = 2.5;
+  ART.drawTree = function (ctx, t, time) {
+    const sb = Math.round(t.s * 20) / 20, fruit = t.type === 'mango' && Math.floor(t.x) % 3 === 0;
+    const key = t.type + sb + (fruit ? 'f' : '');
+    let sp = cache.get(key);
+    if (!sp) {
+      const w = Math.ceil(84 * sb), h = Math.ceil(84 * sb), oy = 72 * sb;
+      // whole-pixel x whose remainder gives the same mango fruit pattern as the original
+      let X = Math.round(42 * sb); while ((X % 3 === 0) !== fruit) X++;
+      const ox = X;
+      const c = document.createElement('canvas'); c.width = Math.ceil(w * RES); c.height = Math.ceil(h * RES);
+      const g = c.getContext('2d'); g.scale(RES, RES);
+      vector(g, { type: t.type, s: sb, x: X, y: oy }, -X * 0.01 / 1.3); // time chosen so sway = 0
+      sp = { c, w, h, ox, oy };
+      cache.set(key, sp);
+    }
+    const sway = Math.sin(time * 1.3 + t.x * 0.01) * 0.8;
+    ctx.drawImage(sp.c, t.x - sp.ox + sway, t.y - sp.oy, sp.w, sp.h);
+  };
+})();
