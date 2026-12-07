@@ -619,7 +619,7 @@ function updateCars(dt) {
       const fx = Math.cos(c.a), fy = Math.sin(c.a);
       const dx = px - c.x, dy = py - c.y;
       const f = dx * fx + dy * fy, l = -dx * fy + dy * fx;
-      if (f > 0 && f < c.L / 2 + 55 && Math.abs(l) < c.wid / 2 + 12) {
+      if (f > -c.L / 2 - 6 && f < c.L / 2 + 55 && Math.abs(l) < c.wid / 2 + 12) {
         target = 0;
         if (c.honk <= 0 && c.spd < 20) { c.honk = 3; c.honkShow = 1.2; if (U.dist(c.x, c.y, px, py) < 300) sfx('honk'); }
       }
@@ -638,14 +638,26 @@ function updateCars(dt) {
     placeCar(c);
   }
 }
+function carOverlaps(c, x, y) {
+  if (Math.abs(c.x - x) > 60 || Math.abs(c.y - y) > 60) return false;
+  const dx = x - c.x, dy = y - c.y;
+  const f = dx * Math.cos(c.a) + dy * Math.sin(c.a), l = -dx * Math.sin(c.a) + dy * Math.cos(c.a);
+  return Math.abs(f) < c.L / 2 + 4 && Math.abs(l) < c.wid / 2 + 4;
+}
 function carBlocks(x, y) {
-  for (const c of CARS) {
-    if (Math.abs(c.x - x) > 60 || Math.abs(c.y - y) > 60) continue;
-    const dx = x - c.x, dy = y - c.y;
-    const f = dx * Math.cos(c.a) + dy * Math.sin(c.a), l = -dx * Math.sin(c.a) + dy * Math.cos(c.a);
-    if (Math.abs(f) < c.L / 2 + 4 && Math.abs(l) < c.wid / 2 + 4) return true;
-  }
+  const p = G.player;
+  for (const c of CARS) if (carOverlaps(c, x, y) && !carOverlaps(c, p.x, p.y)) return true;
   return false;
+}
+// nearest spot that is off the road and not inside a building (used for the start of a new game)
+function roadsideNear(x, y) {
+  const onRoad = (qx, qy) => W.roads.some((r) => r.pts && r.pts.some((pt, i) => i > 0 && U.segDist(qx, qy, r.pts[i - 1][0], r.pts[i - 1][1], pt[0], pt[1]) < (r.w || 30) / 2 + 10));
+  for (let rad = 0; rad <= 200; rad += 10) for (let k = 0; k < 16; k++) {
+    const qx = x + Math.cos(k / 16 * Math.PI * 2) * rad, qy = y + Math.sin(k / 16 * Math.PI * 2) * rad;
+    if (!onRoad(qx, qy) && !W.solidAt({ x: qx - 7, y: qy - 5, w: 14, h: 6 })) return [qx, qy];
+    if (rad === 0) break;
+  }
+  return [x, y];
 }
 
 // lamps for night lighting
@@ -1769,7 +1781,7 @@ function beginPlay(loaded) {
   $('hud').classList.add('show');
   if (!loaded) {
     G.time = 14 * 60 + 10; G.classChecked = G.time; G.lastDay = 0;
-    setPlayerPos(CX(-34), CY(596));
+    setPlayerPos(...roadsideNear(CX(-34), CY(596)));
     G.player.dir = 2;
     setTimeout(async () => {
       banner('Chapter 1', 'Up the Hill');
