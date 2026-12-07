@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="description" content="Ashesi Life: a free story game about life as a first-year student at Ashesi University. Classes, the Hive, Berekuso, trotros to Accra, the Honor Code and your own startup.">
+<meta property="og:title" content="Ashesi Life: Up the Hill">
+<meta property="og:description" content="A free fan-made story game about student life at Ashesi University, Berekuso and Accra. Play in your browser on phone or laptop.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#7a1f2b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%237a1f2b'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Georgia' font-weight='bold' text-anchor='middle' fill='%23d9a441'%3EA%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ashesi Life: Up the Hill</title>
+<style>
+  :root { --maroon: #7a1f2b; --maroon2: #5a1520; --gold: #d9a441; --cream: #f6eedc; --ink: #2a1d16; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); user-select: none; }
+  canvas#game { position: fixed; inset: 0; display: block; }
+  .code { display: inline-block; background: #4a3328; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: middle; }
+  .muted { color: #7a6a5a; font-size: 13px; }
+  /* HUD */
+  #hud { display: none; }
+  #hud.show { display: block; }
+  #stats { position: fixed; left: 14px; top: 14px; width: 250px; background: linear-gradient(160deg, rgba(42,29,22,.88), rgba(90,21,32,.88)); color: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.35); border: 1px solid rgba(217,164,65,.5); }
+  #stats .row { display: flex; justify-content: space-between; align-items: baseline; }
+  #hClock { font-size: 30px; font-weight: 800; letter-spacing: 1px; }
+  #hDay { font-size: 12px; opacity: .85; }
+  #hZone { font-size: 12px; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+  #hMoney { font-size: 20px; font-weight: 800; color: #7ee08a; }
+  .gpa { font-size: 12px; opacity: .9; } .gpa b { font-size: 16px; color: var(--gold); }
+  .bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; }
+  .bar span { width: 50px; opacity: .85; }
+  .bar div { flex: 1; height: 8px; background: rgba(255,255,255,.15); border-radius: 5px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 5px; transition: width .4s; }
+  .bar div.low { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 2px #ff5252; } }
+  #minimapWrap { position: fixed; right: 14px; top: 14px; width: 200px; height: 200px; border-radius: 50%; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  #minimap { width: 200px; height: 200px; }
+  #objective { position: fixed; right: 14px; top: 224px; width: 300px; background: rgba(42,29,22,.85); color: #fff; border-radius: 12px; padding: 10px 12px; border-left: 4px solid #ffd400; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  #objChap { font-size: 11px; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+  #objText { font-size: 14px; margin-top: 3px; line-height: 1.3; }
+  #objDist { font-size: 11px; opacity: .75; margin-top: 4px; }
+  #keys { position: fixed; left: 14px; bottom: 12px; color: #fff; font-size: 12px; background: rgba(0,0,0,.45); padding: 6px 10px; border-radius: 8px; }
+  #keys b { background: #fff; color: #222; padding: 0 5px; border-radius: 3px; margin: 0 2px; font-size: 11px; }
+  #phoneBtn { position: fixed; right: 14px; bottom: 14px; width: 54px; height: 54px; border-radius: 14px; background: var(--maroon); color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.4); border: 2px solid var(--gold); }
+  #phoneBadge { position: absolute; top: -6px; right: -6px; background: #e74c3c; color: #fff; border-radius: 10px; font-size: 12px; padding: 1px 6px; font-weight: 700; }
+  #prompt { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px); opacity: 0; transition: .2s; background: rgba(20,14,10,.88); color: #fff; padding: 10px 18px; border-radius: 30px; font-size: 15px; font-weight: 600; pointer-events: none; border: 1px solid rgba(217,164,65,.6); white-space: nowrap; }
+  #prompt.show { opacity: 1; transform: translateX(-50%); }
+  #prompt .key { background: var(--gold); color: #222; border-radius: 6px; padding: 1px 8px; margin-right: 6px; font-weight: 800; }
+  .starm { color: #ffd400; font-size: 12px; font-weight: 800; margin-left: 6px; }
+  /* banner */
+  #banner { position: fixed; left: 0; right: 0; bottom: 22%; text-align: center; pointer-events: none; opacity: 0; }
+  #banner.show { animation: bannerAnim 3.8s ease forwards; }
+  @keyframes bannerAnim { 0% { opacity: 0; transform: translateY(14px); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  #bannerTitle { font-family: Georgia, "Times New Roman", serif; font-size: 52px; font-weight: 700; color: #fff; text-shadow: 0 3px 0 var(--maroon), 0 0 30px rgba(0,0,0,.7); letter-spacing: 2px; text-transform: uppercase; }
+  #bannerSub { font-size: 18px; color: var(--gold); text-shadow: 0 2px 8px #000; font-style: italic; }
+  /* toasts */
+  #toasts { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 30; pointer-events: none; width: min(560px, 90vw); }
+  .toast { background: rgba(20,14,10,.9); color: #fff; padding: 8px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: tin .3s; transition: opacity .5s, transform .5s; text-align: center; }
+  .toast.good { border-left: 4px solid #2ecc71; } .toast.warn { border-left: 4px solid #e74c3c; } .toast.obj { border-left: 4px solid #ffd400; background: rgba(90,21,32,.95); }
+  .toast.out { opacity: 0; transform: translateY(-10px); }
+  .toast small { opacity: .7; }
+  @keyframes tin { from { opacity: 0; transform: translateY(-10px); } }
+  /* dialog */
+  #dialog { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(30px); width: min(820px, 94vw); background: var(--cream); border-radius: 16px; padding: 16px 18px 14px 128px; min-height: 130px; box-shadow: 0 10px 40px rgba(0,0,0,.5); border: 3px solid var(--maroon); opacity: 0; pointer-events: none; transition: .2s; z-index: 40; }
+  #dialog.show { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+  #dlgPortrait { position: absolute; left: 14px; top: 14px; width: 100px; height: 100px; border-radius: 12px; border: 3px solid var(--gold); }
+  #dlgName { font-weight: 800; font-size: 17px; color: var(--maroon); }
+  #dlgRole { font-size: 12px; color: #8a7060; margin-bottom: 6px; }
+  #dlgText { font-size: 16px; line-height: 1.45; min-height: 46px; }
+  #dlgNext { position: absolute; right: 16px; bottom: 10px; font-size: 12px; color: #8a7060; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  #dlgChoices { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .choice { text-align: left; background: #fff; border: 2px solid #e2d4bc; border-radius: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer; font-family: inherit; color: var(--ink); }
+  .choice:hover { border-color: var(--maroon); background: #fff7f0; }
+  .k { display: inline-block; min-width: 22px; text-align: center; background: var(--maroon); color: #fff; border-radius: 6px; font-size: 11px; font-weight: 700; padding: 2px 5px; margin-right: 8px; }
+  /* menu */
+  #menu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -46%); width: min(520px, 94vw); max-height: 86vh; overflow: auto; background: var(--cream); border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.5); border: 3px solid var(--maroon); opacity: 0; pointer-events: none; transition: .2s; z-index: 40; }
+  #menu.show { opacity: 1; transform: translate(-50%, -50%); pointer-events: auto; }
+  #menuTitle { background: linear-gradient(120deg, var(--maroon), var(--maroon2)); color: #fff; padding: 14px 18px; font-size: 19px; font-weight: 800; }
+  #menuSub { padding: 10px 18px 0; font-size: 13px; color: #6a5a4a; }
+  #menuList { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .mitem { display: flex; align-items: center; gap: 4px; text-align: left; background: #fff; border: 2px solid #e8dcc6; border-radius: 10px; padding: 9px 12px; font-size: 14px; cursor: pointer; font-family: inherit; color: var(--ink); }
+  .mitem:hover { border-color: var(--maroon); }
+  .mitem.disabled { opacity: .45; }
+  .mitem.star { border-color: #ffd400; background: #fffbe6; }
+  .mitem.leave { background: transparent; border-style: dashed; }
+  .ml { flex: 1; } .ml small { display: block; color: #8a7a6a; font-size: 12px; }
+  .mr { font-weight: 800; color: var(--maroon); white-space: nowrap; }
+  .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: middle; border: 1px solid #0003; }
+  /* fade */
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s; display: flex; align-items: center; justify-content: center; z-index: 50; }
+  #fade.show { opacity: 1; pointer-events: auto; }
+  #fadeText { color: #fff; font-size: 24px; text-align: center; line-height: 1.6; padding: 20px; }
+  #fadeText small { font-size: 15px; color: var(--gold); }
+  /* phone */
+  #phone { position: fixed; right: 20px; top: 50%; transform: translate(120%, -50%); width: 380px; height: min(700px, 92vh); background: #111; border-radius: 36px; padding: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); transition: transform .3s; z-index: 45; display: flex; flex-direction: column; }
+  #phone.show { transform: translate(0, -50%); }
+  #phoneScreen { flex: 1; background: var(--cream); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; }
+  #phoneHead { background: var(--maroon); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+  #phoneClose { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; }
+  #phoneTabs { display: flex; background: #3a1018; }
+  #phoneTabs button { flex: 1; background: none; border: none; color: #fff; font-size: 18px; padding: 8px 0; cursor: pointer; opacity: .6; position: relative; }
+  #phoneTabs button.on { opacity: 1; background: rgba(255,255,255,.12); }
+  #phoneTabs sup { background: #e74c3c; border-radius: 8px; font-size: 10px; padding: 0 4px; }
+  #phoneBody { flex: 1; overflow: auto; padding: 14px 16px; font-size: 14px; }
+  #phoneBody h3 { margin: 0 0 6px; color: var(--maroon); } #phoneBody h4 { margin: 14px 0 6px; }
+  .objbox { background: #fffbe6; border-left: 4px solid #ffd400; padding: 10px; border-radius: 8px; margin: 8px 0; }
+  .chap { padding-left: 20px; margin: 0; } .chap li { padding: 2px 0; color: #9a8a7a; } .chap li.done { color: #2e8b57; text-decoration: line-through; } .chap li.cur { color: var(--maroon); font-weight: 800; }
+  .pbar { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 12px; } .pbar span { width: 74px; } .pbar div { flex: 1; height: 9px; background: #e2d6c2; border-radius: 5px; overflow: hidden; } .pbar i { display: block; height: 100%; } .pbar b { width: 26px; text-align: right; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; } .tbl td, .tbl th { border-bottom: 1px solid #e2d6c2; padding: 5px 4px; text-align: left; vertical-align: top; }
+  .msg { background: #fff; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; } .msg small { float: right; color: #9a8a7a; } .msg p { margin: 4px 0 0; }
+  .end-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; } .end-grid div { background: #fff; border-radius: 10px; padding: 8px 10px; } .end-grid span { display: block; font-size: 11px; color: #8a7a6a; } .end-grid b { font-size: 17px; color: var(--maroon); }
+  button.big { display: block; width: 100%; margin: 8px 0; padding: 12px; border-radius: 12px; border: none; background: var(--maroon); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  button.small { border: none; background: var(--maroon); color: #fff; border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 12px; margin-top: 6px; }
+  .ride { display: flex; width: 100%; align-items: center; gap: 8px; background: #fff; border: 2px solid #e8dcc6; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; font-family: inherit; text-align: left; }
+  .ride span { flex: 1; } .ride b { color: var(--maroon); } .ride small { color: #8a7a6a; width: 56px; text-align: right; }
+  /* map */
+  #mapScreen { position: fixed; inset: 0; background: rgba(10,8,6,.92); display: none; z-index: 44; }
+  #mapScreen.show { display: flex; }
+  #mapMain { flex: 1; position: relative; display: flex; flex-direction: column; }
+  #mapTop { display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: #fff; }
+  #mapTop h2 { margin: 0 12px 0 0; font-family: Georgia, serif; color: var(--gold); font-size: 22px; }
+  #mapBtns button { background: #3a2a22; color: #fff; border: 1px solid #6a5040; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-family: inherit; }
+  #mapBtns button:hover { background: var(--maroon); }
+  #mapInfo { margin-left: auto; color: #ffd400; font-weight: 700; }
+  #mapCanvas { flex: 1; width: 100%; cursor: grab; border-top: 2px solid var(--maroon); }
+  #legend { width: 300px; overflow: auto; background: var(--cream); padding: 14px; }
+  #legend h3 { margin: 0 0 4px; color: var(--maroon); font-size: 16px; }
+  #legend h4 { margin: 12px 0 4px; font-size: 13px; display: flex; align-items: center; gap: 6px; } #legend h4 i { display: inline-block; width: 22px; height: 12px; border-radius: 3px; }
+  #legend button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 4px 4px; font-size: 13px; cursor: pointer; border-radius: 6px; font-family: inherit; color: var(--ink); }
+  #legend button:hover { background: #ead9bd; }
+  /* screens */
+  .screen { position: fixed; inset: 0; display: none; z-index: 60; align-items: center; justify-content: center; }
+  .screen.show { display: flex; }
+  #title { background: radial-gradient(ellipse at center, rgba(0,0,0,.15), rgba(30,10,10,.75)); flex-direction: column; }
+  .logo { text-align: center; color: #fff; }
+  .logo .pre { letter-spacing: 6px; font-size: 14px; color: var(--gold); font-weight: 700; }
+  .logo h1 { font-family: Georgia, serif; font-size: clamp(48px, 9vw, 104px); margin: 0; line-height: .95; text-shadow: 0 5px 0 var(--maroon), 0 0 40px rgba(0,0,0,.8); }
+  .logo .sub { font-family: Georgia, serif; font-style: italic; font-size: clamp(18px, 3vw, 30px); color: var(--gold); text-shadow: 0 2px 10px #000; }
+  .tbtns { display: flex; flex-direction: column; gap: 10px; margin-top: 34px; width: 280px; }
+  .tbtn { padding: 14px; font-size: 18px; font-weight: 800; border-radius: 14px; border: 2px solid var(--gold); background: rgba(122,31,43,.92); color: #fff; cursor: pointer; font-family: inherit; letter-spacing: 1px; }
+  .tbtn:hover { background: var(--gold); color: var(--ink); }
+  .tbtn.ghost { background: rgba(0,0,0,.5); }
+  .credit { position: absolute; bottom: 14px; color: #fffa; font-size: 12px; text-align: center; width: 100%; padding: 0 20px; }
+  .panel { background: var(--cream); border-radius: 20px; border: 3px solid var(--maroon); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #create .panel { display: flex; width: min(900px, 96vw); max-height: 94vh; overflow: auto; }
+  #ccLeft { width: 300px; background: linear-gradient(160deg, var(--maroon), var(--maroon2)); border-radius: 17px 0 0 17px; padding: 20px; color: #fff; display: flex; flex-direction: column; align-items: center; }
+  #ccLeft h2 { font-family: Georgia, serif; margin: 0 0 10px; }
+  #ccPreview { border-radius: 14px; border: 3px solid var(--gold); }
+  #ccRight { flex: 1; padding: 14px 22px; }
+  .cc-row { margin-bottom: 7px; } .cc-row label { display: block; font-weight: 800; font-size: 13px; color: var(--maroon); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+  .cc-row input, .cc-row select { width: 100%; padding: 10px; border-radius: 10px; border: 2px solid #e2d4bc; font-size: 15px; font-family: inherit; }
+  .seg button, .opt { padding: 6px 12px; border-radius: 10px; border: 2px solid #e2d4bc; background: #fff; cursor: pointer; margin: 0 6px 6px 0; font-family: inherit; font-size: 14px; text-transform: capitalize; }
+  .seg button.on, .opt.on { border-color: var(--maroon); background: var(--maroon); color: #fff; }
+  .sw { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #0003; margin: 0 6px 6px 0; cursor: pointer; }
+  .sw.on { box-shadow: 0 0 0 3px var(--maroon); }
+  #intro .panel { width: min(640px, 92vw); padding: 30px 34px; font-family: Georgia, serif; font-size: 18px; line-height: 1.6; }
+  #pause { position: fixed; inset: 0; background: rgba(20,8,8,.62); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; z-index: 65; }
+  #pause.show { display: flex; }
+  #pause .panel { width: min(380px, 92vw); padding: 22px 26px; text-align: center; }
+  #pause h2 { margin: 0 0 2px; color: var(--maroon); font-family: Georgia, serif; font-size: 30px; letter-spacing: 2px; }
+  #pause .psub { color: #6b4a2a; font-size: 13px; margin-bottom: 12px; }
+  #pause button.big.alt { background: #6b4a2a; }
+  #pause .phint { font-size: 12px; color: #8b6a45; margin-top: 10px; }
+  #pauseBtn { position: fixed; right: 78px; bottom: 14px; width: 54px; height: 54px; border-radius: 14px; background: var(--maroon); color: #fff; font-size: 22px; display: none; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.4); border: 2px solid var(--gold); }
+  body.playing #pauseBtn { display: flex; }
+  #game { touch-action: none; }
+  html, body { overscroll-behavior: none; }
+  #credits { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 72; }
+  #credits.show { display: flex; }
+  #credits .panel { width: min(560px, 92vw); padding: 22px 26px; max-height: 88vh; overflow: auto; line-height: 1.5; }
+  #help { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 70; }
+  #help.show { display: flex; }
+  #help .panel { width: min(640px, 94vw); padding: 24px 28px; max-height: 90vh; overflow: auto; }
+  #help table td { padding: 4px 10px 4px 0; font-size: 14px; } #help kbd { background: #fff; border: 1px solid #ccc; border-bottom-width: 3px; border-radius: 5px; padding: 1px 7px; font-size: 13px; }
+  #mini { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; z-index: 55; }
+  #mini.show { display: flex; }
+  #miniCanvas { border-radius: 16px; border: 4px solid var(--gold); max-width: 96vw; }
+  #ending { position: fixed; inset: 0; background: rgba(20,8,8,.85); display: none; align-items: center; justify-content: center; z-index: 65; }
+  #ending.show { display: flex; }
+  #ending .panel { width: min(620px, 94vw); padding: 26px 30px; max-height: 92vh; overflow: auto; }
+  #ending h1 { font-family: Georgia, serif; color: var(--maroon); margin: 0 0 4px; }
+  .titles { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; } .titles span { background: var(--maroon); color: #fff; padding: 6px 12px; border-radius: 20px; font-weight: 700; font-size: 14px; }
+  /* touch */
+  #touchUI { display: none; }
+  body.touch #touchUI { display: block; }
+  body.touch #keys { display: none; }
+  #stick { position: fixed; left: 30px; bottom: 30px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.4); z-index: 20; }
+  #knob { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.6); }
+  .tb { position: fixed; width: 64px; height: 64px; border-radius: 50%; background: rgba(122,31,43,.85); color: #fff; font-weight: 800; font-size: 20px; border: 2px solid var(--gold); z-index: 20; }
+  #tE { right: 30px; bottom: 100px; } #tM { right: 104px; bottom: 30px; } #tP { right: 30px; bottom: 180px; display: none; }
+  @media (max-width: 760px) { #stats { width: 190px; padding: 8px 10px; } #hClock { font-size: 22px; } #minimapWrap, #minimap { width: 130px; height: 130px; } #objective { top: 150px; width: 210px; } #objText { font-size: 12px; } #legend { display: none; } #ccLeft { display: none; } #bannerTitle { font-size: 32px; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="stats">
+    <div class="row"><div><div id="hClock">14:00</div><div id="hDay">Sunday</div></div><div style="text-align:right"><div id="hMoney">GH₵ 0</div><div class="gpa">GPA <b id="hGpa">—</b></div></div></div>
+    <div id="hZone">Ashesi University</div>
+    <div class="bar"><span>⚡ Energy</span><div><i id="bEnergy" style="background:#f1c40f"></i></div></div>
+    <div class="bar"><span>🍛 Food</span><div><i id="bHunger" style="background:#e67e22"></i></div></div>
+    <div class="bar"><span>😣 Stress</span><div><i id="bStress" style="background:#e74c3c"></i></div></div>
+  </div>
+  <div id="minimapWrap"><canvas id="minimap" width="200" height="200"></canvas></div>
+  <div id="objective"><div id="objChap"></div><div id="objText"></div><div id="objDist"></div></div>
+  <div id="keys"><b>WASD</b> move <b>Shift</b> run <b>E</b> interact <b>M</b> map <b>P</b> phone <b>H</b> help <b>Wheel</b> zoom</div>
+  <div id="phoneBtn" onclick="if(!G.modal)openPhone()">📱<span id="phoneBadge"></span></div>
+  <div id="prompt"></div>
+</div>
+<div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
+<div id="toasts"></div>
+
+<div id="dialog"><canvas id="dlgPortrait" width="100" height="100"></canvas><div id="dlgName"></div><div id="dlgRole"></div><div id="dlgText"></div><div id="dlgChoices"></div><div id="dlgNext">▶ Space / click</div></div>
+<div id="menu"><div id="menuTitle"></div><div id="menuSub"></div><div id="menuList"></div></div>
+<div id="fade"><div id="fadeText"></div></div>
+
+<div id="phone"><div id="phoneScreen">
+  <div id="phoneHead"><span>📱 HillPhone</span><button id="phoneClose">✕</button></div>
+  <div id="phoneTabs"><button data-t="story" title="Story">⭐</button><button data-t="stats" title="Stats">📊</button><button data-t="sched" title="Schedule">🗓️</button><button data-t="msgs" title="Messages">💬</button><button data-t="startup" title="Startup">🚀</button><button data-t="ride" title="Ride app">🚗</button><button data-t="settings" title="Settings">⚙️</button></div>
+  <div id="phoneBody"></div>
+</div></div>
+
+<div id="mapScreen">
+  <div id="mapMain">
+    <div id="mapTop"><h2>🗺️ Map</h2><div id="mapBtns"><button data-f="campus">Ashesi Campus</button> <button data-f="berekuso">Berekuso</button> <button data-f="accra">Accra</button> <button data-f="world">Everything</button> <button id="mapClear">Clear waypoint</button> <button id="mapClose">Close (M)</button></div><div id="mapInfo"></div></div>
+    <canvas id="mapCanvas"></canvas>
+  </div>
+  <div id="legend"></div>
+</div>
+
+<div id="mini"><canvas id="miniCanvas" width="600" height="370"></canvas></div>
+
+<div id="ending"><div class="panel"><h1>🎓 Year One Complete</h1><p class="muted">Your first year at Ashesi University</p><div id="endBody"></div><button class="big" id="endContinue">Continue playing (free roam)</button></div></div>
+
+<div id="pause"><div class="panel">
+  <h2>PAUSED</h2>
+  <div class="psub" id="pauseSub"></div>
+  <button class="big" id="pResume">▶ Resume</button>
+  <button class="big" id="pSave">💾 Save game</button>
+  <button class="big alt" id="pSettings">⚙️ Settings &amp; sound</button>
+  <button class="big alt" id="pHelp">❓ Controls &amp; help</button>
+  <button class="big alt" id="pQuit">🏠 Quit to title</button>
+  <div class="phint">Press <b>Esc</b> to resume</div>
+</div></div>
+<div id="pauseBtn" title="Pause (Esc)">⏸</div>
+<div id="credits"><div class="panel">
+  <h2 style="margin-top:0;color:var(--maroon);font-family:Georgia,serif">Credits</h2>
+  <p><b>Ashesi Life: Up the Hill</b> is a free, unofficial fan game made by an Ashesi student, for Ashesi students.</p>
+  <p>It is <b>not affiliated with or endorsed by Ashesi University</b>. The campus layout and building names follow Ashesi's public campus map and campus tour, so you can recognise the places you walk past every day.</p>
+  <p>Every character in the game is fictional. Any resemblance to real lecturers, staff or students is a coincidence.</p>
+  <p>All art, music and sound are generated by the game's own code: no images or audio files are used.</p>
+  <p>Your progress is saved in your own browser on this device. Nothing is sent anywhere.</p>
+  <p style="opacity:.75;font-size:13px">Version 1.0 · Built with plain HTML5 Canvas and JavaScript.</p>
+  <button class="big" onclick="document.getElementById('credits').classList.remove('show')">Close</button>
+</div></div>
+<div id="help"><div class="panel">
+  <h2 style="margin-top:0;color:var(--maroon);font-family:Georgia,serif">How to Play</h2>
+  <p>You are a first-year student at <b>Ashesi University</b> in Berekuso, on the hill above Accra. Attend classes, eat, sleep, make friends, serve the Berekuso community, explore Accra, keep the Honor Code, and build a startup worth millions.</p>
+  <table>
+    <tr><td><kbd>W A S D</kbd> / arrows</td><td>Walk</td></tr>
+    <tr><td><kbd>Shift</kbd></td><td>Run (uses energy)</td></tr>
+    <tr><td><kbd>E</kbd></td><td>Enter a building / talk to people / interact</td></tr>
+    <tr><td><kbd>M</kbd></td><td>Map with every Ashesi building (click to set a waypoint)</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Pause: freezes time, people, traffic and sound (also the ⏸ button)</td></tr>
+    <tr><td><kbd>N</kbd></td><td>Music on/off</td></tr>
+    <tr><td><kbd>P</kbd> / <kbd>Tab</kbd></td><td>Phone: story, stats, schedule, messages, startup, ride app, save</td></tr>
+    <tr><td><kbd>Space</kbd> / <kbd>1–4</kbd></td><td>Advance dialogue / pick choices</td></tr>
+    <tr><td>Mouse wheel / <kbd>+ −</kbd></td><td>Zoom</td></tr>
+  </table>
+  <h3>Tips</h3>
+  <ul>
+    <li>Follow the <b style="color:#b8860b">golden arrow</b> to your current objective.</li>
+    <li>Watch your <b>Energy</b>, <b>Food</b> and <b>Stress</b>. If energy or food hits zero, you faint.</li>
+    <li>Classes run Mon–Fri. Arrive on time and answer the quiz. <b>Study</b> to unlock hints that remove wrong answers.</li>
+    <li>Trotros leave from the Ashesi gate and Berekuso station. The ride app on your phone works anywhere.</li>
+    <li>Allowance arrives every Monday. Earn more with the library job, an internship, and your startup.</li>
+    <li>Your hall is where you sleep and save. The game also autosaves after story steps and sleep.</li>
+  </ul>
+  <button class="big" onclick="$('help').classList.remove('show');closeModal();">Got it</button>
+</div></div>
+
+<div id="title" class="screen show">
+  <div class="logo"><div class="pre">A STUDENT LIFE STORY</div><h1>ASHESI LIFE</h1><div class="sub">Up the Hill: Berekuso · Accra</div></div>
+  <div class="tbtns"><button class="tbtn" id="btnNew">▶ New Game</button><button class="tbtn" id="btnContinue">⟲ Continue</button><button class="tbtn ghost" id="btnHow">❓ How to Play</button><button class="tbtn ghost" id="btnCredits">ℹ️ Credits</button></div>
+  <div class="credit">An unofficial, free fan game about student life at Ashesi University. Not affiliated with or endorsed by Ashesi University. All characters are fictional. <span style="opacity:.7">v1.0</span></div>
+</div>
+
+<div id="create" class="screen">
+  <div class="panel">
+    <div id="ccLeft"><h2>Your Student</h2><canvas id="ccPreview" width="240" height="300"></canvas><p style="font-size:13px;opacity:.85;text-align:center">Class of 2030 · Ashesi University</p></div>
+    <div id="ccRight">
+      <div class="cc-row"><label>Name</label><input id="ccName" maxlength="16" value="Kofi"></div>
+      <div class="cc-row"><label>Main character</label><div class="seg" id="ccGender"><button data-g="male">♂ Male student</button><button data-g="female">♀ Female student</button></div></div>
+      <div class="cc-row"><label>Major</label><select id="ccMajor"></select></div>
+      <div class="cc-row"><label>Skin tone</label><div id="ccSkin"></div></div>
+      <div class="cc-row"><label>Hair</label><div id="ccHair"></div></div>
+      <div class="cc-row"><label>Top style</label><div id="ccStyle"></div></div>
+      <div class="cc-row"><label>Top colour</label><div id="ccTop"></div></div>
+      <div class="cc-row"><label>Bottoms</label><div id="ccType"></div><div id="ccBottom"></div></div>
+      <button class="tbtn" id="ccStart" style="width:100%">Start Year One →</button>
+    </div>
+  </div>
+</div>
+
+<div id="intro" class="screen" style="background:rgba(10,5,5,.85)"><div class="panel"><div id="introText"></div><button class="tbtn" id="introGo" style="width:100%;margin-top:10px">Climb the hill →</button></div></div>
+
+<div id="touchUI"><div id="stick"><div id="knob"></div></div><button class="tb" id="tE">E</button><button class="tb" id="tM">🗺️</button><button class="tb" id="tP">📱</button></div>
+
+<script src="js/util.js"></script>
+<script src="js/world.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/interior.js"></script>
+<script src="js/audio.js"></script>
+</body>
+</html>
