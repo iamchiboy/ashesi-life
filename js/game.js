@@ -1150,7 +1150,10 @@ async function campusActivity() {
 async function internshipInterview() {
   await say('manager', `Welcome to TechHub Africa, ${G.name}. Ashesi students have a great reputation here. Let's see how you think.`);
   const s = await quiz('mixed', 3, 'Internship Interview');
-  if (s >= 0.66 || G.stats.rep >= 70) { G.flags.internship = true; await say('manager', "Impressive. You're hired for weekend shifts: GH₵ 300 per shift. Welcome aboard!"); sfx('good'); }
+  // preparation with the career coach lowers the bar: a CV, then interview practice
+  const co = G.flags.coach || {}, need = co.interview ? 0.33 : co.cv ? 0.5 : 0.66;
+  if (co.cv) await say('manager', co.interview ? 'A sharp CV, and you interview like you have practised. Good.' : 'Nice CV. Clear and to the point.');
+  if (s >= need || G.stats.rep >= 70) { G.flags.internship = true; await say('manager', "Impressive. You're hired for weekend shifts: GH₵ 300 per shift. Welcome aboard!"); sfx('good'); }
   else await say('manager', 'Not bad, but not quite there yet. Keep learning and come back.');
 }
 
