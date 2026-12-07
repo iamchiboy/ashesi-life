@@ -319,6 +319,7 @@ function drawRoomShell(room, t) {
   // floor
   if (room.floor === 'wood') { ctx.fillStyle = '#b9895a'; ctx.fillRect(0, WALL_H, w, h - WALL_H); ctx.fillStyle = 'rgba(90,50,20,0.18)'; for (let y = WALL_H; y < h; y += 18) { ctx.fillRect(0, y, w, 1.5); for (let x = ((y / 18) % 2) * 60; x < w; x += 120) ctx.fillRect(x, y, 1.5, 18); } }
   else if (room.floor === 'tiles2') { for (let y = WALL_H; y < h; y += 40) for (let x = 0; x < w; x += 40) { ctx.fillStyle = ((x + y) / 40) % 2 ? '#e8e0d0' : '#d8cdb8'; ctx.fillRect(x, y, 40, 40); } }
+  else if (room.floor === 'gym') { ctx.fillStyle = '#3d4f63'; ctx.fillRect(0, WALL_H, w, h - WALL_H); ctx.fillStyle = 'rgba(255,255,255,0.05)'; for (let y = WALL_H; y < h; y += 60) for (let x = 0; x < w; x += 60) if (((x + y - WALL_H) / 60) % 2 === 0) ctx.fillRect(x, y, 60, 60); ctx.strokeStyle = 'rgba(241,196,15,0.5)'; ctx.lineWidth = 3; ctx.strokeRect(30, WALL_H + 230, 440, 130); }
   else { ctx.fillStyle = '#ddd5c4'; ctx.fillRect(0, WALL_H, w, h - WALL_H); ctx.strokeStyle = 'rgba(120,100,80,0.18)'; ctx.lineWidth = 1; for (let x = 0; x < w; x += 44) { ctx.beginPath(); ctx.moveTo(x, WALL_H); ctx.lineTo(x, h); ctx.stroke(); } for (let y = WALL_H; y < h; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); } }
   // sunlight patches from the windows
   const hr = hourNow(), day = hr > 6.5 && hr < 18;
@@ -362,6 +363,8 @@ function drawWallDeco(d, t) {
     ctx.fillStyle = '#2a1a12'; ctx.fillRect(d.x, 16, d.w, 36); ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 13px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(d.text, d.x + d.w / 2, 39, d.w - 20);
   } else if (d.t === 'sign') {
     ctx.fillStyle = '#7a1f2b'; ctx.fillRect(d.x, 34, d.w, 26); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(d.text, d.x + d.w / 2, 52, d.w - 10);
+  } else if (d.t === 'mirror') {
+    ctx.fillStyle = '#6b7a86'; ctx.fillRect(d.x - 3, 15, d.w + 6, 60); ctx.fillStyle = '#a9c0d1'; ctx.fillRect(d.x, 18, d.w, 54); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.moveTo(d.x + 20, 18); ctx.lineTo(d.x + 60, 18); ctx.lineTo(d.x + 30, 72); ctx.lineTo(d.x - 10 + 10, 72); ctx.fill();
   } else if (d.t === 'poster') {
     ctx.fillStyle = d.col; ctx.fillRect(d.x, 20, d.w, 44); ctx.fillStyle = '#fff'; ctx.fillRect(d.x + 6, 26, d.w - 12, 16); ctx.fillStyle = '#d9a441'; ctx.fillRect(d.x + 6, 48, d.w - 12, 4);
   }
