@@ -432,7 +432,11 @@ function updateNPCs(dt) {
   const px = G.player.x, py = G.player.y;
   for (const n of NPCS) {
     if (Math.abs(n.x - px) > 1600 || Math.abs(n.y - py) > 1300) { if (n.mode === 'walk' && n.x === 0) placeWalker(n); continue; }
+    const talking = G.speaker && G.speaker.ent === n;
+    if (n.go) { n.going = true; if (stepToward(n, n.go.x, n.go.y, 120, dt)) { n.go = null; n.going = false; n.dir = npcHeadingDir(px - n.x, py - n.y); facePlayerTo(n.x, n.y); } continue; }
+    if (talking) { n.talkT = Math.max(n.talkT, 1.5); continue; }
     if (n.talkT > 0) { n.talkT -= dt; continue; }
+    if (n.home) { n.going = true; if (stepToward(n, n.home.x, n.home.y, 70, dt)) { n.dir = n.home.dir; n.home = null; n.going = false; } continue; }
     if (n.mode === 'walk') {
       if (n.idle > 0) { n.idle -= dt; continue; }
       n.d += n.spd * dt * n.dirSign;
@@ -461,13 +465,38 @@ function placeWalker(n) {
 // otherwise the character walks up and stands beside you for the conversation.
 const ACTORS = [];
 const ACTOR_SLOTS = [[44, 4], [-44, 4], [0, 42], [36, 36], [-36, 36], [0, -40], [70, 10], [-70, 10]];
+function freeSlotNear(px, py, self) {
+  for (const [ox, oy] of ACTOR_SLOTS) {
+    const tx = px + ox, ty = py + oy;
+    if (W.solidAt({ x: tx - 7, y: ty - 5, w: 14, h: 6 })) continue;
+    if (ACTORS.some((b) => !b.leaving && b.ttl > 0 && U.dist(b.tx, b.ty, tx, ty) < 26)) continue;
+    if (NPCS.some((n) => n !== self && n.go && U.dist(n.go.x, n.go.y, tx, ty) < 26)) continue;
+    return [tx, ty];
+  }
+  return null;
+}
+// posted NPCs called over to talk walk to you, then back to their post when the chat is over
+function stepToward(n, tx, ty, spd, dt) {
+  const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
+  if (d < 3) { n.x = tx; n.y = ty; return true; }
+  const st = Math.min(d, spd * dt); n.x += (dx / d) * st; n.y += (dy / d) * st;
+  n.dir = npcHeadingDir(dx, dy); n.walk += dt * 11; return false;
+}
 function bringActor(k, p) {
   if (!k || k === 'me' || !p || !p.look || p.role === 'On the phone') return;
   const px = G.player.x, py = G.player.y;
   const key = typeof k === 'string' ? k : p.name;
   // an NPC already standing nearby (e.g. Officer Mensah at the gate, or the person you pressed E on)
   const existing = NPCS.find((n) => (typeof k === 'string' ? n.castKey === k : n.look === p.look) && U.dist(n.x, n.y, px, py) < (typeof k === 'string' ? 300 : 160));
-  if (existing) { existing.talkT = 8; existing.dir = npcHeadingDir(px - existing.x, py - existing.y); facePlayerTo(existing.x, existing.y); G.speaker = { ent: existing, name: p.name }; return; }
+  if (existing) {
+    existing.talkT = existing.home ? 2 : 8; G.speaker = { ent: existing, name: p.name };
+    // standing at a post a few steps away (e.g. the gate officer): walk over so you can see who is talking
+    if (U.dist(existing.x, existing.y, px, py) > 70) {
+      const slot = freeSlotNear(px, py, existing);
+      if (slot) { if (!existing.home) existing.home = { x: existing.x, y: existing.y, dir: existing.dir }; existing.go = { x: slot[0], y: slot[1] }; existing.talkT = 2; facePlayerTo(slot[0], slot[1]); return; }
+    }
+    existing.dir = npcHeadingDir(px - existing.x, py - existing.y); facePlayerTo(existing.x, existing.y); return;
+  }
   let a = ACTORS.find((x) => x.key === key);
   if (a && U.dist(a.tx, a.ty, px, py) < 160) { if (!a.crowd) a.ttl = 8; a.leaving = false; facePlayerTo(a.tx, a.ty); G.speaker = { ent: a, name: p.name }; return; }
   if (a) ACTORS.splice(ACTORS.indexOf(a), 1);
@@ -1781,7 +1810,7 @@ function render(dt) {
   for (const b of W.buildingsIn(vpad.x, vpad.y, vpad.w, vpad.h)) list.push({ y: b.y + b.h, f: () => ART.drawBuilding(ctx, b, night) });
   for (const tr of W.treesIn(vpad.x, vpad.y, vpad.w, vpad.h)) list.push({ y: tr.y, f: () => ART.drawTree(ctx, tr, t) });
   for (const d of W.decor) if (U.inRect(d.x, d.y, vpad)) list.push({ y: d.y, f: () => ART.drawDecor(ctx, d, t) });
-  for (const n of NPCS) if (U.inRect(n.x, n.y, vpad)) list.push({ y: n.y, f: () => ART.drawPerson(ctx, n.x, n.y, n.look, n.dir, n.walk, { scale: n.scale || 1, moving: n.mode !== 'stand' && !(n.idle > 0) && !(n.talkT > 0) }) });
+  for (const n of NPCS) if (U.inRect(n.x, n.y, vpad)) list.push({ y: n.y, f: () => ART.drawPerson(ctx, n.x, n.y, n.look, n.dir, n.walk, { scale: n.scale || 1, moving: n.going || (n.mode !== 'stand' && !(n.idle > 0) && !(n.talkT > 0)) }) });
   for (const c of CARS) if (U.inRect(c.x, c.y, vpad)) list.push({ y: c.y + 8, f: () => { ART.drawCar(ctx, c); if (c.honkShow > 0) { ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BEEP!', c.x, c.y - 24); } } });
   for (const a of ACTORS) if (U.inRect(a.x, a.y, vpad)) list.push({ y: a.y, f: () => ART.drawPerson(ctx, a.x, a.y, a.look, a.dir, a.walk, { moving: a.moving }) });
   if (G.mode === 'play') list.push({ y: G.player.y, f: () => ART.drawPerson(ctx, G.player.x, G.player.y, G.look, G.player.dir, G.player.walk, { moving: G.player.moving }) });
