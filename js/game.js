@@ -14,6 +14,10 @@ function resize() {
   cvs.style.width = VW + 'px'; cvs.style.height = VH + 'px';
 }
 window.addEventListener('resize', resize); resize();
+// phones and iPads report the new size late after a rotation, so measure again a moment later
+const resizeSoon = () => { resize(); setTimeout(resize, 150); setTimeout(resize, 500); };
+window.addEventListener('orientationchange', resizeSoon);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 
 // ------------------------------------------------------------ STATE
 const SAVE_KEY = 'ashesiLifeSave_v1';
@@ -757,7 +761,9 @@ const touch = { active: false, dx: 0, dy: 0 };
   const end = () => { touch.active = false; touch.dx = touch.dy = 0; knob.style.transform = ''; };
   stick.addEventListener('touchend', end); stick.addEventListener('touchcancel', end);
   $('tE').onclick = () => onKey('e'); $('tM').onclick = () => onKey('m'); $('tP').onclick = () => onKey('p');
-  if ('ontouchstart' in window) document.body.classList.add('touch');
+  // iPads say they are Macs, so also check for a touch screen (coarse pointer / touch points)
+  const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 1 || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  if (isTouch) document.body.classList.add('touch');
 })();
 
 // ------------------------------------------------------------ PLAYER UPDATE
