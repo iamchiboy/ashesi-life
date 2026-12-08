@@ -970,7 +970,7 @@ async function hiveMenu(pl) {
   const items = [];
   if (ev) items.push({ label: ev.label, sub: ev.sub, star: true, ev });
   items.push({ label: 'Sit for a while (30 min)', sub: 'A calm, open hall between events' });
-  items.push({ label: 'Where do I eat?', sub: 'Akorno and Hallmark are right next door' });
+  items.push({ label: 'Where do I eat?', sub: 'Akorno and Hallmark Café are right next door' });
   const pick = await menu('🐝 The Hive Banquet Hall', 'Meetings, fireside chats, talks and events. Church services on Sunday mornings (such as KCF). Sunday service 08:00–11:30 · fireside chats Tue & Thu 17:30.', items);
   if (pick < 0) return;
   const it = items[pick];
@@ -982,7 +982,7 @@ async function hiveMenu(pl) {
     G.know.lead = Math.min(100, (G.know.lead || 0) + 5);
     toast('🔥 Great fireside chat! Leadership knowledge +5', 'good');
   } else if (pick === items.length - 2) await rest('', 30, { stress: -4 }, '🐝 Sitting in the quiet Hive…');
-  else await say(null, 'The Hive is the banquet hall. For food, go next door: Akorno (R4) for local dishes, or Hallmark (R5) for continental food and the grill.');
+  else await say(null, 'The Hive is the banquet hall. For food, go next door: Akorno (R4) for local dishes, or Hallmark Café (R5) for continental food and the grill.');
 }
 async function eatMenu(menuKey) {
   const M = MENUS[menuKey];
@@ -1261,19 +1261,19 @@ const STORY = [
       dismissCrowd();
       const b = COMP.buddy;
       await say('buddy', `Hi ${G.name}! I'm ${b.name.split(' ')[0]}, your peer mentor. Third year, ${G.gender === 'female' ? 'Business Admin' : 'Computer Science'}. Any question at all, I'm your person.`);
-      await say('buddy', "Let's grab dinner! We eat at Akorno (R4) or Hallmark (R5), the two cafeterias right next to the Hive. Akorno does local food, Hallmark does continental and grill. Pick one, I'll meet you there.");
+      await say('buddy', "Let's grab dinner! We eat at Akorno (R4) or Hallmark Café (R5), the two cafeterias right next to the Hive. Akorno does local food, Hallmark does continental and grill. Pick one, I'll meet you there.");
       await say('buddy', 'The Hive (R1) itself is our banquet hall: meetings, fireside chats with guest speakers, and church services on Sunday mornings, like KCF.');
       advanceTime(70);
     },
   },
   { // 3
-    chap: 1, obj: 'Have dinner with your peer mentor at Akorno (R4) or Hallmark (R5), next to the Hive', target: 'R4', alt: ['R5'],
+    chap: 1, obj: 'Have dinner with your peer mentor at Akorno (R4) or Hallmark Café (R5), next to the Hive', target: 'R4', alt: ['R5'],
     arrive: async (pl) => {
       const hm = pl && pl.id === 'R5';
-      G.flags.firstDinner = hm ? 'Hallmark' : 'Akorno';
+      G.flags.firstDinner = hm ? 'Hallmark Café' : 'Akorno';
       await fade(`🍛 Dinner at ${G.flags.firstDinner}`, 1100);
       await say('buddy', hm ? 'Good choice! Their grilled chicken is solid, and the crepes are cheap. First meal is on me. Welcome gift!' : 'Good choice! Jollof at Akorno is serious. First meal is on me. Welcome gift!');
-      await say('buddy', `Tomorrow try ${hm ? 'Akorno next door for local food' : 'Hallmark next door for continental food'}. Most of us switch between the two.`);
+      await say('buddy', `Tomorrow try ${hm ? 'Akorno next door for local food' : 'Hallmark Café next door for continental food'}. Most of us switch between the two.`);
       addStat('hunger', 60);
       await say('buddy', 'Quick survival guide: classes are in Radichel, Apt, Jackson, Nutor, Databank and King Engineering. Check your schedule on your phone. Press P.');
       await say('buddy', 'Berekuso village is just down the road past the gate. Be respectful, we\'re guests on their land. Trotros to Accra leave from the gate and from Berekuso station.');

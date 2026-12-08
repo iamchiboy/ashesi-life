@@ -98,7 +98,7 @@ function buildHive(pl) {
   const n = ev ? 34 : 4;
   for (let i = 0; i < n && seats.length; i++) { const k = Math.floor(r() * seats.length), [x, y, d] = seats.splice(k, 1)[0]; room.people.push(person(x, y, randLook(r, 'student'), d, { seated: true, pool: ev ? (ev.kind === 'church' ? 'church' : 'audience') : 'hiveidle' })); }
   room.spots.push({ x: 500, y: 236, label: ev ? ev.label.replace(/^\S+\s/, '') : 'The Hive: events and seating', main: true });
-  room.spots.push({ x: 940, y: 250, label: 'Notice board', act: () => say(null, U.pick(Math.random, ['📌 Fireside chats: Tuesdays & Thursdays, 17:30 in the Hive. All welcome!', '📌 KCF Sunday service: 08:00 in the Hive. Come as you are.', '📌 Hungry? Akorno (R4) and Hallmark (R5) are right next door.', '📌 Ashesi Debate Society: auditions in Jackson Hall, Wednesday 18:00.'])) });
+  room.spots.push({ x: 940, y: 250, label: 'Notice board', act: () => say(null, U.pick(Math.random, ['📌 Fireside chats: Tuesdays & Thursdays, 17:30 in the Hive. All welcome!', '📌 KCF Sunday service: 08:00 in the Hive. Come as you are.', '📌 Hungry? Akorno (R4) and Hallmark Café (R5) are right next door.', '📌 Ashesi Debate Society: auditions in Jackson Hall, Wednesday 18:00.'])) });
   room.furn.push({ t: 'board', x: 960, y: 230, w: 14, h: 60 });
   return room;
 }
@@ -205,7 +205,7 @@ const ROOM_LINES = {
   audience: ['This speaker is so inspiring.', 'I have a question for the Q&A. Should I ask it?', 'Fireside chats are the best part of Ashesi.'],
   church: ['Good morning! Welcome to service.', 'The choir is on fire today!', 'After service we go to Akorno for brunch?'],
   choir: ['We practise every Friday evening. Join us!', 'Sing along, the words are on the screen!'],
-  hiveidle: ['The Hive is quiet now. Come back for the fireside chat on Thursday.', 'I like to sit here between meetings.', 'Hungry? Akorno and Hallmark are just next door.'],
+  hiveidle: ['The Hive is quiet now. Come back for the fireside chat on Thursday.', 'I like to sit here between meetings.', 'Hungry? Akorno and Hallmark Café are just next door.'],
   roommate: ['Welcome back! How was your day?', 'Please, the fan is on 3, do not touch it.', 'I am cooking indomie later, you want some?', 'Mum called. She says you should eat well.'],
 };
 const _io_interact = interact;

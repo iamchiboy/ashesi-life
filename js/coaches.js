@@ -72,7 +72,7 @@ async function mentalSession(n) {
   const topic = await choose(C, `${G.name}, what has been weighing on you most?${S.stress > 60 ? ' You look tired.' : ''}`, ['Academic pressure and deadlines', 'Homesickness and missing family', 'Friendships and fitting in', "Honestly, I'm doing okay"]);
   const advice = [
     `${open ? `You have ${open} open task${open > 1 ? 's' : ''} right now. ` : ''}Break big work into 2-hour blocks, start the hardest one first, and protect your sleep. A tired brain takes twice as long.`,
-    'Missing home is a sign you come from love. Call home this week, eat together with friends at Akorno or Hallmark, and find people from your region on campus.',
+    'Missing home is a sign you come from love. Call home this week, eat together with friends at Akorno or Hallmark Café, and find people from your region on campus.',
     'Everyone is trying to fit in, even the confident ones. Join one club, sit with someone new at lunch, and be patient: real friendships take a semester.',
     "That's great to hear. Keep doing what works, and check on your friends. Sometimes the people who seem fine are not.",
   ][topic];
