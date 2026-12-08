@@ -102,7 +102,7 @@ currentTarget = function () {
   const t = _pp_currentTarget();
   if (G.waypoint || (t && t.cls) || (G.inside && G.inside.kind === 'hive')) return t;
   const e = passportNow();
-  if (e && G.time <= e.start + PP_LATE) {
+  if (e && G.time >= e.start - ARROW_LEAD && G.time <= e.start + PP_LATE) {
     const p = W.placeById('R1');
     if (p) return { x: p.x, y: p.y, name: 'Passport Event, the Hive (R1)', cls: true, text: `🎟️ Passport Event at ${clockStr(e.start)} in the Hive (R1): "${e.title}". Attendance is taken at the start!` };
   }

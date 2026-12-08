@@ -1282,21 +1282,21 @@ const STORY = [
       else if (c === 1) { addStat('social', 6); await say('buddy', 'Football and basketball at the Sports Centre, game nights at Bliss Lounge, Osu on weekends, and the sunsets from Founders Plaza. You\'ll love it.'); }
       else { G.know.fde += 8; await say('buddy', 'Take FDE seriously, Foundations of Design & Entrepreneurship. Then go to the EISC, the Entrepreneurship Centre. They fund student ventures!'); }
       advanceTime(50);
-      await say('buddy', "It's late. Go and rest, classes start tomorrow at 9am. Leadership seminar in Radichel Hall 209!");
+      await say('buddy', "It's late. Go and rest, classes start tomorrow at 8am. Leadership seminar in Radichel Hall 209!");
     },
   },
   { // 4
     chap: 1, obj: () => `Go back to ${hallName()} and sleep. Classes start tomorrow!`, target: () => G.hall,
-    arrive: async () => { await sleepUntil(7); message(COMP.buddy.name.split(' ')[0], 'Good morning! First class: Leadership at 9:00 in Radichel Hall 209 (A1). Don\'t be late! 🙌'); },
+    arrive: async () => { await sleepUntil(7); message(COMP.buddy.name.split(' ')[0], 'Good morning! First class: Leadership at 8:00 in Radichel Hall 209 (A1). Don\'t be late! 🙌'); },
   },
   { // 5
     chap: 2, obj: () => {
       const base = `Attend 3 classes (${Math.min(3, G.counters.classes)}/3)`, c = nextClass();
       if (!c) return base + '. Check your schedule on your phone [P]';
       const C = COURSES[c.course], today = dayOf(c.start) === dayOf();
-      return `${base}. Next: ${C.short}, ${today ? 'today' : DAYS[weekday(c.start)]} at ${clockStr(c.start)} in ${C.room} (${C.place}). Follow the yellow arrow`;
+      return `${base}. Next: ${C.short}, ${today ? 'today' : DAYS[weekday(c.start)]} at ${clockStr(c.start)} in ${C.room} (${C.place}). The yellow arrow appears ${ARROW_LEAD} min before it starts`;
     },
-    target: () => { const c = nextClass(); return c ? COURSES[c.course].place : null; },
+    target: () => { const c = soonClass(); return c ? COURSES[c.course].place : null; },
     check: () => G.counters.classes >= 3,
   },
   { // 6
@@ -1790,13 +1790,15 @@ function drawMapScreen() {
   $('mapClear').onclick = () => { G.waypoint = null; drawMapScreen(); };
   $('mapClose').onclick = closeMap;
 })();
-// a class that starts within 40 minutes (or just started) and you haven't attended yet
+// the yellow arrow points to a class (or Passport Event) only from 15 minutes before it starts;
+// the rest of the time it points to the story goal
+const ARROW_LEAD = 15;
 function soonClass() {
   if (G.story.i < 5 || (G.inside && G.inside.kind === 'class')) return null;
   for (const c of classesOn(dayOf())) {
     if (G.classLog[c.key]) continue;
     const left = c.start - G.time;
-    if (left <= 40 && left > -LATE_LIMIT) return c;
+    if (left <= ARROW_LEAD && left > -LATE_LIMIT) return c;
   }
   return null;
 }
