@@ -3,6 +3,7 @@
 // achievements, then a closing chat with your roommate that recaps the year. Some combinations
 // add an extra title. A student found guilty by the Honor Council is suspended for one semester.
 
+const SEMESTER_WEEKS = 13; // a semester is 3 months
 const FOUNDER_TARGET = 500000; // startup valuation (GH₵) for "The Founder" ending
 
 const ENDINGS = {
@@ -210,9 +211,9 @@ saveGame = function () { if (G.flags && G.flags.expelled) return; return _en_sav
 async function serveSuspension() {
   G.busy = true;
   try {
-    await fade('🏠 Suspended for one semester<br><small>Four months at home…</small>', 2600);
+    await fade('🏠 Suspended for one semester<br><small>Three months at home…</small>', 2600);
     const start = dayOf();
-    let day = start + 16 * 7; while (day % 7 !== 1) day++; // back on a Monday, 16 weeks later
+    let day = start + SEMESTER_WEEKS * 7; while (day % 7 !== 1) day++; // back on a Monday, one semester (13 weeks) later
     G.time = day * 1440 + 8 * 60;
     // nothing piles up while you were away: no missed classes, deadlines or fitness loss
     G.lastDay = day; G.classChecked = G.time;

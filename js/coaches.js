@@ -3,15 +3,16 @@
 // semester at Jackson Hall (A4), after classes. Sessions are announced the day before, with a
 // reminder 30 minutes before. Attending has lasting benefits: a CV and interview practice make the
 // internship easier to get; the wellbeing sessions lower stress and unlock one-on-one check-ins.
-// A game semester is 8 weeks (compressed). State lives in G.flags.coach.
+// A semester is 3 months (13 weeks). State lives in G.flags.coach.
 
 const COACHES = {
   career: { name: 'Ms. Dzifa Agbeko', role: 'Career Coach, Class of 2030', icon: '💼', look: Object.assign(randLook(U.rng(811), 'lecturer'), { female: true, hair: 'braids', top: '#1f4f8a', bottomType: 'skirt', bottom: '#222222', glasses: true }) },
   mental: { name: 'Mr. Kofi Larbi', role: 'Mental Health Coach, Class of 2030', icon: '🧠', look: Object.assign(randLook(U.rng(304), 'lecturer'), { top: '#2e6b8a' }) },
 };
-const SEM_DAYS = 56; // 8-week semester
+const SEM_DAYS = 91; // a semester is 3 months (13 weeks)
 // [coach, week of semester, weekday, hour]: twice a semester each, after the last class
-const COACH_PLAN = [['career', 1, 4, 16.75], ['mental', 2, 3, 16.75], ['career', 5, 4, 16.75], ['mental', 6, 3, 16.75]];
+// first meetings at the start of the semester, second ones around midsems (weeks 7-8)
+const COACH_PLAN = [['career', 1, 4, 16.75], ['mental', 2, 3, 16.75], ['career', 7, 4, 16.75], ['mental', 8, 3, 16.75]];
 const COACH_VENUE = 'A4';
 
 function CO$() { if (!G.flags.coach) G.flags.coach = { seen: {}, cv: false, interview: false, mh: 0, oneToOne: -1 }; return G.flags.coach; }
