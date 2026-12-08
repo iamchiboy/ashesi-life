@@ -124,7 +124,10 @@ cb('A7', 'King Engineering Building', 370, 582, 32, 44, 'ashesi', { wallH: 44, n
 B.A8 = cb('A8', 'Nutor Hall', 428, 622, 48, 42, 'ashesi', { wallH: 38, accent: '#7a1f2b', desc: 'Nutor Hall is an academic hall that supports classes and instruction.' });
 B.A9 = cb('A9', 'Fabrication Lab (Fab Lab)', 240, 425, 46, 50, 'ashesi', { wallH: 34, accent: '#d35400', desc: 'The Fabrication Lab is a hands-on space with 3D printers and laser cutters for practical coursework and projects.' });
 B.A10 = cb('A10', 'Engineering Workshop', 300, 312, 50, 32, 'ashesi', { wallH: 30, accent: '#44546a', desc: 'The Engineering Workshop is a hands-on space with tools and machines for practical engineering coursework and projects.' });
-B.R1 = cb('R1', 'The Hive', 492, 603, 92, 70, 'ashesi', { wallH: 40, accent: '#e8932c', desc: 'The main dining hall. Jollof, waakye, red-red and everyone you know.' });
+B.R1 = cb('R1', 'The Hive', 492, 603, 92, 70, 'ashesi', { wallH: 40, accent: '#e8932c', desc: 'The Hive Banquet Hall hosts meetings, fireside chats, talks and events, and church services on Sunday mornings (such as KCF).' });
+// the two campus cafeterias, privately run, side by side next to the Hive
+B.R4 = cb('R4', 'Akorno', 594, 630, 36, 36, 'ashesi', { wallH: 30, accent: '#c0392b', desc: 'Akorno is one of the two campus cafeterias: local Ghanaian dishes like jollof, waakye and banku.' });
+B.R5 = cb('R5', 'Hallmark', 636, 630, 36, 36, 'ashesi', { wallH: 30, accent: '#2c3e50', desc: 'Hallmark Café is one of the two campus cafeterias: continental dishes, crepes, salads and a grill.' });
 B.R2 = cb('R2', 'The Grill', 447, 698, 20, 14, 'ashesi', { wallH: 24, accent: '#e8932c', desc: 'Grilled chicken, shawarma and late-night hangouts.' });
 B.R3 = cb('R3', 'Bliss Lounge', 440, 789, 20, 18, 'ashesi', { wallH: 24, accent: '#e8932c', desc: 'Snacks, coffee, games and chill.' });
 B.S1 = cb('S1', 'Natembea Health Centre', 272, 362, 48, 50, 'ashesi', { wallH: 32, accent: '#1f6fb5', desc: 'Campus clinic: nurses, check-ups and counselling.' });
@@ -185,7 +188,9 @@ P.king = placeAtBuilding(W.buildings.find((b) => b.code === 'A7' && b.nolabel), 
 P.nutor = placeAtBuilding(B.A8, 'A8', 'class');
 P.fablab = placeAtBuilding(B.A9, 'A9', 'fablab');
 P.workshop = placeAtBuilding(B.A10, 'A10', 'workshop');
-P.hive = placeAtBuilding(B.R1, 'R1', 'food', { menu: 'hive' });
+P.hive = placeAtBuilding(B.R1, 'R1', 'events');
+P.akorno = placeAtBuilding(B.R4, 'R4', 'food', { menu: 'akorno' });
+P.hallmark = placeAtBuilding(B.R5, 'R5', 'food', { menu: 'hallmark' });
 P.grill = placeAtBuilding(B.R2, 'R2', 'food', { menu: 'grill' });
 P.bliss = placeAtBuilding(B.R3, 'R3', 'food', { menu: 'bliss' });
 P.natembea = placeAtBuilding(B.S1, 'S1', 'health');
@@ -510,7 +515,7 @@ W.B = B; W.P = P; W.CIRCLE = CIRCLE;
 // Legend of Ashesi buildings (matches the official campus map)
 W.LEGEND = [
   ['Academic & Administrative', '#f6d7b0', [['A1', 'Radichel Hall'], ['A2', 'Warren Library'], ['A3', 'Apt Hall'], ['A4', 'Jackson Hall'], ['A5', 'Databank Foundation Hall'], ['A6', 'Ashesi Bookshop'], ['A7', 'King Engineering Building'], ['A8', 'Nutor Hall'], ['A9', 'Fabrication Lab (Fab Lab)'], ['A10', 'Engineering Workshop']]],
-  ['Dining', '#f3a63b', [['R1', 'The Hive'], ['R2', 'The Grill'], ['R3', 'Bliss Lounge']]],
+  ['Dining & events', '#f3a63b', [['R4', 'Akorno (cafeteria)'], ['R5', 'Hallmark (cafeteria)'], ['R1', 'The Hive (banquet hall)'], ['R2', 'The Grill'], ['R3', 'Bliss Lounge']]],
   ['Health & Sports', '#1f6fb5', [['S1', 'Natembea Health Centre'], ['S2', 'Sports Centre'], ['S3', 'Basketball / Volleyball Courts'], ['S4', 'Isolation Wards']]],
   ['Courtyards, Plazas & Lobbies', '#12a39a', [['O1', 'Archer Cornfield Courtyard'], ['O2', 'Founders Plaza'], ['O3', 'Collins Courtyard'], ['04', "Porters' Lodge (Student Dorms)"], ['O5', 'Thacher Arboretum']]],
   ['Student Residential Halls', '#7b4a2e', [['H1', 'Sutherland Hall'], ['H2', 'Amu Hall'], ['H3', 'Mathaai Hall'], ['H4', 'Hall 2C'], ['H5', 'Oteng Korankye II Hall'], ['H6', 'Sisulu Hall'], ['H7', 'Tawiah Hall'], ['H8', 'Hall 2D']]],

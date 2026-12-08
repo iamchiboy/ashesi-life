@@ -853,10 +853,10 @@ async function interact() {
     else {
       const pl = near.o;
       const step = STORY[G.story.i];
-      if (step && step.arrive && targetId(step) === pl.id && !step.reach) {
+      if (step && step.arrive && (targetId(step) === pl.id || (step.alt && step.alt.includes(pl.id))) && !step.reach) {
         const why = step.avail && step.avail();
         if (why) { await say(null, why); await placeMenu(pl); }
-        else { const ok = await step.arrive(); if (ok !== false) advanceStory(); }
+        else { const ok = await step.arrive(pl); if (ok !== false) advanceStory(); }
       } else await placeMenu(pl);
     }
   } finally { G.busy = false; }
@@ -957,6 +957,33 @@ async function studySession(where, hours = 2) {
   toast(`🧠 ${COURSES[k].short} knowledge +${gain} (${Math.round(G.know[k])}/100)`, 'good');
   return true;
 }
+// ------------------------------------------------------------ THE HIVE: banquet hall (events, fireside chats, church)
+const FIRESIDE_TOPICS = ['an alum who founded a fintech in Accra', 'a panel on public policy and national development', 'a founder building solar power for rural Ghana', 'alumni on their first jobs after Ashesi', 'a talk on mental health and student life', 'an engineer from a Ghanaian manufacturing company'];
+function hiveEvent() {
+  const wd = weekday(), h = hourNow();
+  if (wd === 0 && h >= 8 && h < 11.5) return { kind: 'church', label: '⛪ Join the Sunday church service (KCF)', sub: 'Worship, music and a short sermon in the Hive · until 11:30' };
+  if ((wd === 2 || wd === 4) && h >= 17.5 && h < 19) { const topic = FIRESIDE_TOPICS[Math.floor(dayOf() / 2) % FIRESIDE_TOPICS.length]; return { kind: 'fireside', label: '🔥 Attend tonight\'s fireside chat', sub: `With ${topic} · 17:30–19:00`, topic }; }
+  return null;
+}
+async function hiveMenu(pl) {
+  const ev = hiveEvent();
+  const items = [];
+  if (ev) items.push({ label: ev.label, sub: ev.sub, star: true, ev });
+  items.push({ label: 'Sit for a while (30 min)', sub: 'A calm, open hall between events' });
+  items.push({ label: 'Where do I eat?', sub: 'Akorno and Hallmark are right next door' });
+  const pick = await menu('🐝 The Hive Banquet Hall', 'Meetings, fireside chats, talks and events. Church services on Sunday mornings (such as KCF). Sunday service 08:00–11:30 · fireside chats Tue & Thu 17:30.', items);
+  if (pick < 0) return;
+  const it = items[pick];
+  if (it.ev && it.ev.kind === 'church') {
+    await rest('', Math.max(45, Math.round(11.5 * 60 - minOfDay())), { stress: -18, social: 8 }, '⛪ Singing, praying and catching up with friends…');
+    toast('⛪ Sunday service done. You feel refreshed for the week.', 'good');
+  } else if (it.ev && it.ev.kind === 'fireside') {
+    await rest('', Math.max(30, Math.round(19 * 60 - minOfDay())), { stress: -6, social: 6 }, `🔥 Fireside chat with ${it.ev.topic}…`);
+    G.know.lead = Math.min(100, (G.know.lead || 0) + 5);
+    toast('🔥 Great fireside chat! Leadership knowledge +5', 'good');
+  } else if (pick === items.length - 2) await rest('', 30, { stress: -4 }, '🐝 Sitting in the quiet Hive…');
+  else await say(null, 'The Hive is the banquet hall. For food, go next door: Akorno (R4) for local dishes, or Hallmark (R5) for continental food and the grill.');
+}
 async function eatMenu(menuKey) {
   const M = MENUS[menuKey];
   const pick = await menu(M.title, `Hunger ${Math.round(G.stats.hunger)}/100 · You have ${U.fmtMoney(G.stats.money)}`, M.items.map((it) => ({ label: it[0], right: U.fmtMoney(it[1]), sub: it[5] ? 'item' : `+${it[2]} food${it[3] ? `, ${it[3] > 0 ? '+' : ''}${it[3]} energy` : ''}` })));
@@ -1024,6 +1051,7 @@ async function placeMenu(pl) {
   const t = pl.type;
   const desc = pl.b && pl.b.desc ? pl.b.desc : '';
   if (t === 'food') return eatMenu(pl.menu);
+  if (t === 'events') return hiveMenu(pl);
   if (t === 'station') return trotroMenu(pl.station);
   if (t === 'info') return say(null, PLACE_INFO[pl.id] || desc || pl.name);
   if (t === 'gate') return say('officer', U.pick(Math.random, ['Akwaaba! All visitors must sign in here.', 'Security is 24/7 on this hill. Sleep well, student.', 'Trotros to Kwabenya stop just outside the gate. Taxis too.']));
@@ -1233,15 +1261,19 @@ const STORY = [
       dismissCrowd();
       const b = COMP.buddy;
       await say('buddy', `Hi ${G.name}! I'm ${b.name.split(' ')[0]}, your peer mentor. Third year, ${G.gender === 'female' ? 'Business Admin' : 'Computer Science'}. Any question at all, I'm your person.`);
-      await say('buddy', "Let's grab dinner at The Hive. That's the dining hall, the big orange building on the map (R1). I'll explain everything.");
+      await say('buddy', "Let's grab dinner! We eat at Akorno (R4) or Hallmark (R5), the two cafeterias right next to the Hive. Akorno does local food, Hallmark does continental and grill. Pick one, I'll meet you there.");
+      await say('buddy', 'The Hive (R1) itself is our banquet hall: meetings, fireside chats with guest speakers, and church services on Sunday mornings, like KCF.');
       advanceTime(70);
     },
   },
   { // 3
-    chap: 1, obj: 'Have dinner with your peer mentor at The Hive (R1)', target: 'R1',
-    arrive: async () => {
-      await fade('🍛 Dinner at The Hive', 1100);
-      await say('buddy', 'Jollof here is serious. First meal is on me. Welcome gift!');
+    chap: 1, obj: 'Have dinner with your peer mentor at Akorno (R4) or Hallmark (R5), next to the Hive', target: 'R4', alt: ['R5'],
+    arrive: async (pl) => {
+      const hm = pl && pl.id === 'R5';
+      G.flags.firstDinner = hm ? 'Hallmark' : 'Akorno';
+      await fade(`🍛 Dinner at ${G.flags.firstDinner}`, 1100);
+      await say('buddy', hm ? 'Good choice! Their grilled chicken is solid, and the crepes are cheap. First meal is on me. Welcome gift!' : 'Good choice! Jollof at Akorno is serious. First meal is on me. Welcome gift!');
+      await say('buddy', `Tomorrow try ${hm ? 'Akorno next door for local food' : 'Hallmark next door for continental food'}. Most of us switch between the two.`);
       addStat('hunger', 60);
       await say('buddy', 'Quick survival guide: classes are in Radichel, Apt, Jackson, Nutor, Databank and King Engineering. Check your schedule on your phone. Press P.');
       await say('buddy', 'Berekuso village is just down the road past the gate. Be respectful, we\'re guests on their land. Trotros to Accra leave from the gate and from Berekuso station.');

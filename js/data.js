@@ -33,7 +33,8 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 
 // food: [name, price, hunger, energy, stress]
 const MENUS = {
-  hive: { title: 'The Hive: Dining Hall', items: [['Jollof rice & chicken', 45, 55, 5, -3], ['Waakye with gari, egg & shito', 35, 55, 5, -2], ['Red-red (beans & fried plantain)', 30, 45, 5, -2], ['Fried rice & grilled fish', 48, 55, 5, -3], ['Fruit bowl (pineapple, pawpaw, watermelon)', 15, 15, 3, -2], ['Sobolo (hibiscus drink)', 10, 5, 4, -2]] },
+  akorno: { title: 'Akorno: local dishes', items: [['Jollof rice & chicken', 40, 55, 5, -3], ['Waakye with gari, egg & shito', 35, 55, 5, -2], ['Banku & okro stew with fish', 40, 60, 4, -3], ['Red-red (beans & fried plantain)', 30, 45, 5, -2], ['Fried rice & grilled fish', 45, 55, 5, -3], ['Sobolo (hibiscus drink)', 10, 5, 4, -2]] },
+  hallmark: { title: 'Hallmark Café: continental & grill', items: [['Grilled chicken & chips', 55, 55, 4, -4], ['Spaghetti bolognese', 45, 50, 4, -3], ['Crepes', 10, 18, 4, -3], ['Garden salad', 30, 22, 4, -3], ['Baked beans', 5, 12, 2, 0], ['Fruit smoothie', 20, 10, 6, -3]] },
   grill: { title: 'The Grill', items: [['Grilled chicken & chips', 55, 55, 4, -5], ['Chicken shawarma', 50, 45, 3, -5], ['Beef burger', 50, 45, 3, -4], ['Ice cream cup', 20, 8, 3, -8]] },
   bliss: { title: 'Bliss Lounge', items: [['Coffee (big cup)', 20, 3, 25, 2], ['Meat pie', 15, 18, 3, -2], ['Pizza slice', 30, 28, 3, -4], ['Hot chocolate & bofrot', 18, 15, 8, -5]] },
   chopbar: { title: "Psalm 23 Chop Bar: Auntie Akos", items: [['Banku & grilled tilapia with pepper', 60, 70, 5, -6], ['Fufu & light soup with goat meat', 55, 70, 3, -6], ['Kenkey & fried fish with shito', 30, 55, 4, -3], ['Waakye (local style)', 25, 50, 4, -3], ['Palm wine (calabash)', 15, 5, -5, -10]] },
@@ -183,7 +184,7 @@ const LINES = {
     'Have you done the reading for Leadership? Dr. Owusu will call on someone…',
     'The Wi-Fi in the library is the only thing keeping me alive.',
     'Are you going down to Accra this weekend?',
-    'Jollof at the Hive today is actually fire. Go before it finishes!',
+    'Jollof at Akorno today is actually fire. Go before it finishes!',
     'I pulled an all-nighter at the Fab Lab. Don\'t talk to me.',
     'Did you see the view from the hill this morning? You could see all of Accra.',
     'Harmattan has started. My lips are cracking, chale.',
@@ -194,7 +195,7 @@ const LINES = {
     'The trotro from Kwabenya took forever today.',
     'Are you coming for the football match on Saturday?',
     'Group project meeting at 8pm in the Hive. Don\'t be late!',
-    'I miss my mum\'s cooking. Hive food is good, but…',
+    'I miss my mum\'s cooking. Akorno is good, but…',
     'Someone said there\'s a hackathon at the EISC next month.',
     'The sunset from Founders Plaza is unreal.',
     'Wo ho te sɛn? You good?',

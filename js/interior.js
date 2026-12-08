@@ -1,5 +1,5 @@
 // ===== BUILDING INTERIORS =====
-// Press E at a classroom building, the Warren Library, The Hive or your own hall to walk inside.
+// Press E at a classroom building, the Warren Library, The Hive (banquet hall) or your own hall to walk inside.
 // Inside, the starred spot (your seat, the counter, your bed, the front desk) opens the usual
 // menu or story action. Walk out through the door at the bottom, or press E on it.
 const ROOM_OFF = { x: -8000, y: -8000 }; // rooms live far outside the map so nothing outdoors is "near"
@@ -78,26 +78,27 @@ function buildLibrary(pl) {
   return room;
 }
 function buildHive(pl) {
+  // The Hive Banquet Hall: a stage, rows of seats, and whatever event is on right now
   const r = roomRng(pl);
-  const h = hourNow(), meal = (h >= 7 && h < 9.5) || (h >= 11.5 && h < 14.5) || (h >= 17.5 && h < 20.5);
-  const room = { kind: 'hive', pl, w: 1000, h: 620, floor: 'tiles2', title: 'The Hive', sub: meal ? 'Busy at mealtime' : 'Dining hall', furn: [], people: [], spots: [] };
-  room.wallDeco = [{ t: 'menu', x: 200, w: 600, text: 'TODAY: JOLLOF · WAAKYE · RED-RED · FRIED RICE · KELEWELE' }, { t: 'window', x: 40, w: 120 }, { t: 'window', x: 840, w: 120 }];
-  room.furn.push({ t: 'counter', x: 200, y: 130, w: 600, h: 40, solid: true, col: '#e8932c', food: true });
-  for (let i = 0; i < 3; i++) room.people.push(person(300 + i * 200, 120, { skin: U.pick(r, ['#4a2f1d', '#5a3a24', '#6b4429']), female: i !== 1, top: '#ffffff', bottom: '#333333', bottomType: 'pants', hair: 'cap', hairColor: '#ffffff' }, 0, { pool: 'server', name: 'Hive staff' }));
-  // queue
-  const q = meal ? 4 : 1;
-  for (let i = 0; i < q; i++) room.people.push(person(560 + i * 34, 215 + (i % 2) * 6, randLook(r, 'student'), 3, { pool: 'queue' }));
-  // tables with benches
+  const ev = hiveEvent();
+  const room = { kind: 'hive', pl, w: 1000, h: 620, floor: 'wood', title: 'The Hive Banquet Hall', sub: ev ? (ev.kind === 'church' ? 'Sunday church service (KCF)' : 'Fireside chat tonight') : 'Meetings, fireside chats and events', furn: [], people: [], spots: [] };
+  room.wallDeco = [{ t: 'window', x: 40, w: 120 }, { t: 'board', x: 330, w: 340, text: ev ? (ev.kind === 'church' ? 'WELCOME TO SUNDAY SERVICE' : 'FIRESIDE CHAT') : 'THE HIVE · ASHESI UNIVERSITY' }, { t: 'window', x: 840, w: 120 }];
+  room.furn.push({ t: 'rug', x: 300, y: 112, w: 400, h: 90, flat: true });
+  room.furn.push({ t: 'lectern', x: 470, y: 130, w: 50, h: 30, solid: true });
+  // speakers / choir on the stage
+  if (ev && ev.kind === 'fireside') { room.people.push(person(420, 170, randLook(r, 'lecturer'), 0, { seated: true, pool: 'speaker' })); room.people.push(person(580, 170, randLook(r, 'lecturer'), 0, { seated: true, pool: 'speaker' })); }
+  if (ev && ev.kind === 'church') for (let k = 0; k < 6; k++) room.people.push(person(340 + k * 64, 150, randLook(r, 'student'), 3, { pool: 'choir' }));
+  // rows of chairs facing the stage (benches drawn as long low tables)
   const seats = [];
-  for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
-    const x = 90 + col * 300, y = 290 + row * 110;
-    room.furn.push({ t: 'table', x, y, w: 170, h: 44, solid: true, dishes: true });
-    for (let k = 0; k < 3; k++) seats.push([x + 30 + k * 55, y - 4, 0], [x + 30 + k * 55, y + 74, 3]);
+  for (let row = 0; row < 4; row++) for (const side of [0, 1]) {
+    const x = side ? 560 : 110, y = 270 + row * 80;
+    room.furn.push({ t: 'desk', x, y, w: 330, h: 18, solid: true });
+    for (let k = 0; k < 6; k++) seats.push([x + 30 + k * 55, y + 38, 0]);
   }
-  const n = meal ? 26 : 7;
-  for (let i = 0; i < n && seats.length; i++) { const k = Math.floor(r() * seats.length), [x, y, d] = seats.splice(k, 1)[0]; room.people.push(person(x, y, randLook(r, i % 9 === 0 ? 'lecturer' : 'student'), d, { seated: true, pool: 'diner' })); }
-  room.spots.push({ x: 460, y: 200, label: 'Food counter', main: true });
-  room.spots.push({ x: 940, y: 250, label: 'Notice board', act: () => say(null, U.pick(Math.random, ['📌 Ashesi Debate Society: auditions in Jackson Hall, Wednesday 18:00.', '📌 Lost: blue water bottle with Ashesi sticker. Please return to the Porters\' Lodge.', '📌 Ashesi Football Club trials this weekend on the Sports Field!', '📌 Career Services: CV clinic at the EISC every Thursday.', '📌 Day of Service: sign up to volunteer in Berekuso.'])) });
+  const n = ev ? 34 : 4;
+  for (let i = 0; i < n && seats.length; i++) { const k = Math.floor(r() * seats.length), [x, y, d] = seats.splice(k, 1)[0]; room.people.push(person(x, y, randLook(r, 'student'), d, { seated: true, pool: ev ? (ev.kind === 'church' ? 'church' : 'audience') : 'hiveidle' })); }
+  room.spots.push({ x: 500, y: 236, label: ev ? ev.label.replace(/^\S+\s/, '') : 'The Hive: events and seating', main: true });
+  room.spots.push({ x: 940, y: 250, label: 'Notice board', act: () => say(null, U.pick(Math.random, ['📌 Fireside chats: Tuesdays & Thursdays, 17:30 in the Hive. All welcome!', '📌 KCF Sunday service: 08:00 in the Hive. Come as you are.', '📌 Hungry? Akorno (R4) and Hallmark (R5) are right next door.', '📌 Ashesi Debate Society: auditions in Jackson Hall, Wednesday 18:00.'])) });
   room.furn.push({ t: 'board', x: 960, y: 230, w: 14, h: 60 });
   return room;
 }
@@ -200,6 +201,11 @@ const ROOM_LINES = {
   diner: ['The jollof today is sweet, try it!', 'Waakye with shito. Nothing beats it.', 'Sit with us! We are talking about the football final.', 'I came for food, stayed for gist.'],
   queue: ['This queue is long, but the red-red is worth it.', 'They say the kelewele finishes fast. Hurry!'],
   server: ['Next! What will you take today?', 'Jollof or waakye, my dear?', 'Fresh kelewele just came out.'],
+  speaker: ['Thank you for coming! Ask me anything.', 'When I sat where you are sitting, I had no idea what I wanted to build.', 'Ethics is not a class you pass. It is how you live.'],
+  audience: ['This speaker is so inspiring.', 'I have a question for the Q&A. Should I ask it?', 'Fireside chats are the best part of Ashesi.'],
+  church: ['Good morning! Welcome to service.', 'The choir is on fire today!', 'After service we go to Akorno for brunch?'],
+  choir: ['We practise every Friday evening. Join us!', 'Sing along, the words are on the screen!'],
+  hiveidle: ['The Hive is quiet now. Come back for the fireside chat on Thursday.', 'I like to sit here between meetings.', 'Hungry? Akorno and Hallmark are just next door.'],
   roommate: ['Welcome back! How was your day?', 'Please, the fan is on 3, do not touch it.', 'I am cooking indomie later, you want some?', 'Mum called. She says you should eat well.'],
 };
 const _io_interact = interact;
