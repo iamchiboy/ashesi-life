@@ -22,7 +22,7 @@ const U = {
   },
   rectHit: (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y,
   inRect: (px, py, r, m = 0) => px >= r.x - m && px <= r.x + r.w + m && py >= r.y - m && py <= r.y + r.h + m,
-  fmtMoney: (v) => 'GH₵ ' + Math.round(v).toLocaleString('en-US'),
+  fmtMoney: (v) => { v = Math.round(v); return 'GH₵ ' + (v < 0 ? '-' : '') + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); },
   pad2: (n) => (n < 10 ? '0' : '') + n,
   shade(hex, amt) {
     // amt -1..1 darken/lighten

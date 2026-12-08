@@ -58,7 +58,7 @@ function buildClassroom(pl) {
     const look = randLook(r, 'student');
     room.people.push(person(x, y, look, 3, { seated: true, pool: full ? 'classmate' : 'studier' }));
   }
-  room.spots.push({ x: mine[0], y: mine[1], label: c ? `Your seat: ${COURSES[c.course].short}` : exam ? 'Your exam seat' : 'Take a seat', main: true });
+  room.spots.push({ x: mine[0], y: mine[1], label: c ? `Your seat: ${COURSES[c.course].short}` : exam ? 'Your exam seat' : (() => { const n = nextClass(); return n && COURSES[n.course].place === pl.id && dayOf(n.start) === dayOf() && n.start - G.time <= 150 ? `⏳ Wait for ${COURSES[n.course].short} (starts ${clockStr(n.start)})` : 'Take a seat'; })(), main: true });
   room.spots.push({ x: 410, y: 130, label: 'Read the whiteboard', act: () => say(null, c ? `${COURSES[c.course].name} in ${COURSES[c.course].room}, with ${CAST[COURSES[c.course].lecturer].name}. Class started at ${clockStr(c.start)}.` : (pl.b && pl.b.desc) || pl.name) });
   return room;
 }
@@ -280,8 +280,8 @@ updateHUD = function () {
   const px = G.player.x, py = G.player.y;
   G.player.x = G.inside.ret.x; G.player.y = G.inside.ret.y;
   try { _io_hud(); } finally { G.player.x = px; G.player.y = py; }
-  $('hZone').textContent = G.inside.title;
-  if (storyTargetIs(G.inside.pl.id)) $('objDist').textContent = '★ Press E at the starred spot';
+  setT('hZone', G.inside.title);
+  if (storyTargetIs(G.inside.pl.id)) setT('objDist', '★ Press E at the starred spot');
 };
 
 // ------------------------------------------------------------ DRAWING

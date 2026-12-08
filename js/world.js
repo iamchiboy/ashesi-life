@@ -348,15 +348,42 @@ function roadClear(x, y, m) {
   }
   return true;
 }
+// spatial grid so placement checks only look at nearby buildings and places (the world
+// generator calls rectClear thousands of times; scanning every building made startup slow
+// on phones). The grid catches up lazily as the generator adds buildings and places.
+const GRID = 256;
+function makeGridIndex(boxOf) {
+  return { arr: null, n: 0, cells: new Map(), boxOf,
+    sync(arr) {
+      if (arr !== this.arr || arr.length < this.n) { this.arr = arr; this.n = 0; this.cells.clear(); }
+      for (; this.n < arr.length; this.n++) {
+        const o = arr[this.n], bx = this.boxOf(o);
+        for (let gx = Math.floor(bx.x / GRID); gx <= Math.floor((bx.x + bx.w) / GRID); gx++)
+          for (let gy = Math.floor(bx.y / GRID); gy <= Math.floor((bx.y + bx.h) / GRID); gy++) {
+            const k = gx * 100003 + gy; let c = this.cells.get(k); if (!c) this.cells.set(k, (c = [])); c.push(o);
+          }
+      }
+    },
+    near(x, y, w, h, fn) {
+      for (let gx = Math.floor(x / GRID); gx <= Math.floor((x + w) / GRID); gx++)
+        for (let gy = Math.floor(y / GRID); gy <= Math.floor((y + h) / GRID); gy++) {
+          const c = this.cells.get(gx * 100003 + gy); if (c) for (const o of c) if (fn(o)) return true;
+        }
+      return false;
+    } };
+}
+const BLD_INDEX = makeGridIndex((b) => b), PLACE_INDEX = makeGridIndex((p) => ({ x: p.x, y: p.y, w: 0, h: 0 }));
 function rectClear(rc, m) {
-  for (const b of W.buildings) if (U.rectHit(rc, { x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m })) return false;
+  BLD_INDEX.sync(W.buildings);
+  if (BLD_INDEX.near(rc.x - m, rc.y - m, rc.w + 2 * m, rc.h + 2 * m, (b) => U.rectHit(rc, { x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m }))) return false;
   for (const a of W.areas) {
     if (a.kind === 'urban' || a.kind === 'berekuso' || a.kind === 'campusLawn' || a.kind === 'beach' || a.kind === 'farm') continue;
     if (a.poly) { if (U.pointInPoly(rc.x + rc.w / 2, rc.y + rc.h / 2, a.poly)) return false; continue; }
     if (a.kind === 'track') { if (U.inRect(rc.x + rc.w / 2, rc.y + rc.h / 2, { x: a.cx - a.rx, y: a.cy - a.ry, w: a.rx * 2, h: a.ry * 2 }, m)) return false; continue; }
     if (U.rectHit(rc, { x: a.x - m, y: a.y - m, w: a.w + 2 * m, h: a.h + 2 * m })) return false;
   }
-  for (const p of W.places) if (U.inRect(p.x, p.y, rc, 30)) return false;
+  PLACE_INDEX.sync(W.places);
+  if (PLACE_INDEX.near(rc.x - 30, rc.y - 30, rc.w + 60, rc.h + 60, (p) => U.inRect(p.x, p.y, rc, 30))) return false;
   return true;
 }
 function rectRoadClear(rc, m) {

@@ -64,6 +64,7 @@ function workNewDay(day) {
     const id = 't' + ++w.seq;
     w.tasks.push({ id, type: 'asg', course: k, title: `${COURSES[k].short} ${kind}: ${pool[week % pool.length]}`, hours, prog: 0, q: 0, due: (day + days) * 1440 + 23 * 60 + 59, set: day });
     if (G.story.i >= 5) message(CAST[COURSES[k].lecturer] ? CAST[COURSES[k].lecturer].name : COURSES[k].name, `New on Canvas: ${COURSES[k].short} ${kind}. Due ${dueStr((day + days) * 1440 + 23 * 60 + 59)}. Start early!`);
+    if (G.story.i >= 5 && !w.howTold) { w.howTold = 1; setTimeout(() => toast('📝 How to do assignments and readings: go to the Warren Library (A2), an empty classroom, or the desk in your room, and press E to study. Phone → 📋 Tasks has buttons that point the way.', 'obj'), 2500); }
   }
   // announced quiz: Monday announces a bigger quiz in Wednesday's Calculus class
   if (wd === 1) {
@@ -317,7 +318,7 @@ function workPlannerHTML() {
   for (const t of tasks) {
     const urgent = t.due - G.time < 24 * 60, over = t.due < G.time;
     const col = over ? '#c0392b' : urgent ? '#d35400' : '#2e7d32';
-    if (t.type === 'asg') rows.push(`<div class="wk"><div class="wkt">📝 ${t.title}</div><div class="wkb"><i style="width:${(t.prog / t.hours) * 100}%"></i></div><div class="wks"><span>${Math.round(t.prog * 10) / 10}/${t.hours}h</span><span style="color:${col};font-weight:700">Due ${dueStr(t.due)} · ${timeLeftStr(t.due)}</span></div></div>`);
+    if (t.type === 'asg') rows.push(`<div class="wk"><div class="wkt">📝 ${t.title}</div><div class="wkb"><i style="width:${(t.prog / t.hours) * 100}%"></i></div><div class="wks"><span>${Math.round(t.prog * 10) / 10}/${t.hours}h</span><span style="color:${col};font-weight:700">Due ${dueStr(t.due)} · ${timeLeftStr(t.due)}</span></div><div class="wks"><span>Work on it at:</span><span><button class="small" onclick="setWaypointCode('A2');closePhone()">📚 Library</button> <button class="small" onclick="setWaypointCode('${G.hall}');closePhone()">🛏️ My desk</button></span></div></div>`);
     else if (t.type === 'quiz') rows.push(`<div class="wk"><div class="wkt">❗ ${t.title}</div><div class="wks"><span>In class, ${COURSES[t.course].room}</span><span style="color:${col};font-weight:700">${dueStr(t.due)} · ${timeLeftStr(t.due)}</span></div></div>`);
     else {
       const next = t.steps.find((s) => !s.done && !s.missed);

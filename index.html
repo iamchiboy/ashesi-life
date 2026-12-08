@@ -192,6 +192,7 @@
   /* touch */
   #touchUI { display: none; }
   body.touch #touchUI { display: block; }
+  body.touch #dlgNext { font-size: 14px; font-weight: 700; color: var(--maroon); }
   body.touch #keys { display: none; }
   #stick { position: fixed; left: 30px; bottom: 30px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.4); z-index: 20; }
   #knob { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.6); }
@@ -279,6 +280,13 @@
 </script>
 </head>
 <body>
+<div id="loading" style="position:fixed;inset:0;z-index:200;background:#2a1d16;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Georgia,serif;text-align:center">
+  <div style="font-size:clamp(34px,9vw,64px);font-weight:700;text-shadow:0 4px 0 #7a1f2b">ASHESI LIFE</div>
+  <div style="color:#d9a441;font-style:italic;margin:4px 0 22px">Up the Hill</div>
+  <div style="width:46px;height:46px;border:5px solid rgba(255,255,255,.2);border-top-color:#d9a441;border-radius:50%;animation:ldspin 1s linear infinite"></div>
+  <div style="margin-top:16px;font-family:system-ui,sans-serif;font-size:14px;opacity:.8">Building the campus… this takes a few seconds the first time</div>
+  <style>@keyframes ldspin{to{transform:rotate(360deg)}}</style>
+</div>
 <canvas id="game"></canvas>
 
 <div id="hud">
@@ -409,5 +417,6 @@
 <script src="js/collection.js"></script>
 <script src="js/coaches.js"></script>
 <script src="js/careeros.js"></script>
+<script>(function () { var l = document.getElementById('loading'); if (l) { l.style.transition = 'opacity .4s'; l.style.opacity = 0; setTimeout(function () { l.remove(); }, 450); } })();</script>
 </body>
 </html>

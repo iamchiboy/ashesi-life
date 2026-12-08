@@ -122,6 +122,7 @@ function dialog(k, text, options) {
     const tEl = $('dlgText'); tEl.textContent = '';
     const ch = $('dlgChoices'); ch.innerHTML = '';
     $('dlgNext').style.display = options ? 'none' : 'block';
+    $('dlgNext').textContent = document.body.classList.contains('touch') ? '▶ Tap to continue' : '▶ Space / click';
     let i = 0;
     clearInterval(dlgTyping);
     const showChoices = () => {
@@ -152,6 +153,14 @@ function dialog(k, text, options) {
   });
 }
 $('dialog').addEventListener('click', (e) => { if (!e.target.closest('.choice') && dlgResolve) dlgResolve(); });
+// on phones and tablets: a tap anywhere (map, joystick, buttons) moves the conversation on,
+// so new players aren't stuck pushing the joystick while a line of dialogue waits
+document.addEventListener('touchstart', (e) => {
+  if (!dlgResolve || !$('dialog').classList.contains('show')) return;
+  if (e.target instanceof Element && e.target.closest('#dialog, #phone, #menu, #pause, #mini, .screen')) return;
+  if ($('dlgChoices').children.length) return;
+  dlgResolve();
+}, { capture: true, passive: true });
 
 let menuResolve = null;
 function menu(title, sub, items) {
@@ -1014,6 +1023,10 @@ async function placeMenu(pl) {
     const items = [];
     if (c) items.push({ label: `Attend ${COURSES[c.course].name}`, sub: G.time > c.start + LATE_LIMIT ? `Started at ${clockStr(c.start)}. You are ${Math.floor(G.time - c.start)} min late: marked absent, but you can sit in` : `${COURSES[c.course].room} · with ${CAST[COURSES[c.course].lecturer].name} · starts ${clockStr(c.start)} · be seated by ${clockStr(c.start + LATE_LIMIT)}`, star: G.time <= c.start + LATE_LIMIT, act: () => attendClass(c) });
     const next = nextClass();
+    if (!c && next && COURSES[next.course].place === pl.id && dayOf(next.start) === dayOf() && next.start - G.time > 20 && next.start - G.time <= 150) {
+      const N = COURSES[next.course];
+      items.unshift({ label: `⏳ Wait for ${N.name}`, sub: `You're early! It starts at ${clockStr(next.start)} in ${N.room}. Relax until ${clockStr(next.start - 15)}, then take your seat`, star: true, act: async () => { await rest('', Math.round(next.start - 15 - G.time), { stress: -2 }, '⏳ Waiting for class…'); if (activeClassAt(pl.id)) await attendClass(next); } });
+    }
     items.push({ label: 'Study in an empty classroom (2h)', act: () => studySession(pl.name) });
     if (pl.id === 'A1') items.push({ label: 'Visit the administrative offices', sub: 'Registry · Finance · Student Life', act: () => adminOffices() });
     if (pl.id === 'A4') items.push({ label: 'Join a campus activity (1h)', sub: hourNow() >= 17 ? 'Clubs and societies meet here in the evenings' : 'Clubs meet from 17:00', disabled: hourNow() < 17 || hourNow() > 22, why: 'Clubs and societies meet in Jackson Hall from 17:00 to 22:00.', act: () => campusActivity() });
@@ -1236,7 +1249,12 @@ const STORY = [
     arrive: async () => { await sleepUntil(7); message(COMP.buddy.name.split(' ')[0], 'Good morning! First class: Leadership at 9:00 in Radichel Hall 209 (A1). Don\'t be late! 🙌'); },
   },
   { // 5
-    chap: 2, obj: () => `Attend 3 classes (${Math.min(3, G.counters.classes)}/3). Check your schedule on your phone [P]`,
+    chap: 2, obj: () => {
+      const base = `Attend 3 classes (${Math.min(3, G.counters.classes)}/3)`, c = nextClass();
+      if (!c) return base + '. Check your schedule on your phone [P]';
+      const C = COURSES[c.course], today = dayOf(c.start) === dayOf();
+      return `${base}. Next: ${C.short}, ${today ? 'today' : DAYS[weekday(c.start)]} at ${clockStr(c.start)} in ${C.room} (${C.place}). Follow the yellow arrow`;
+    },
     target: () => { const c = nextClass(); return c ? COURSES[c.course].place : null; },
     check: () => G.counters.classes >= 3,
   },
@@ -1731,8 +1749,23 @@ function drawMapScreen() {
   $('mapClear').onclick = () => { G.waypoint = null; drawMapScreen(); };
   $('mapClose').onclick = closeMap;
 })();
+// a class that starts within 40 minutes (or just started) and you haven't attended yet
+function soonClass() {
+  if (G.story.i < 5 || (G.inside && G.inside.kind === 'class')) return null;
+  for (const c of classesOn(dayOf())) {
+    if (G.classLog[c.key]) continue;
+    const left = c.start - G.time;
+    if (left <= 40 && left > -LATE_LIMIT) return c;
+  }
+  return null;
+}
 function currentTarget() {
   if (G.waypoint) return G.waypoint;
+  const sc = soonClass();
+  if (sc) {
+    const C = COURSES[sc.course], p = W.placeById(C.place);
+    if (p) return { x: p.x, y: p.y, name: `${C.short} class (${C.place})`, cls: true, text: `📚 Class soon: ${C.short} at ${clockStr(sc.start)} in ${C.room} (${C.place}). Follow the yellow arrow, and don't be more than ${LATE_LIMIT} min late!` };
+  }
   const s = STORY[G.story.i];
   const id = s && targetId(s);
   if (!id) return null;
@@ -1928,7 +1961,7 @@ function drawLabels(view, z) {
     ctx.globalAlpha = a;
     ctx.font = 'bold 13px "Segoe UI", sans-serif';
     const text = b.name;
-    const tw = ctx.measureText(text).width;
+    const tw = b._tw || (b._tw = ctx.measureText(text).width);
     const hasCode = !!b.code;
     const total = tw + (hasCode ? 30 : 0);
     ctx.fillStyle = 'rgba(30,20,15,0.72)';
@@ -1946,7 +1979,7 @@ function drawLabels(view, z) {
   for (const p of W.places) {
     if (p.b || !U.inRect(p.x, p.y, view)) continue;
     if (!['hangout', 'relax', 'field', 'court', 'station', 'food', 'info', 'osu', 'beach', 'square'].includes(p.type)) continue;
-    if (p.type === 'food' && W.buildings.some((b) => !b.filler && U.dist(b.x + b.w / 2, b.y + b.h + 14, p.x, p.y) < 30)) continue;
+    if (p.type === 'food') { if (p._byBld == null) p._byBld = W.buildings.some((b) => !b.filler && U.dist(b.x + b.w / 2, b.y + b.h + 14, p.x, p.y) < 30); if (p._byBld) continue; }
     const d = U.dist(px, py, p.x, p.y);
     ctx.globalAlpha = G.mode !== 'play' ? 0.8 : d < 400 ? 0.95 : 0.4;
     ctx.font = 'italic bold 12px "Segoe UI", sans-serif';
@@ -1980,24 +2013,28 @@ function drawTargetMarkers(view, t) {
 }
 
 // ------------------------------------------------------------ HUD
+// write HUD text only when it changes: rewriting text every frame forces the browser to
+// redo layout 60 times a second, which made slow phones stutter
+const HUD_TXT = {};
+function setT(id, v) { v = String(v); if (HUD_TXT[id] !== v) { HUD_TXT[id] = v; $(id).textContent = v; } }
 function updateHUD() {
   const S = G.stats;
-  $('hClock').textContent = clockStr();
-  $('hDay').textContent = `${DAYS[weekday()]} · Week ${Math.floor(dayOf() / 7) + 1}`;
-  $('hMoney').textContent = U.fmtMoney(S.money);
-  const gp = gpa(); $('hGpa').textContent = gp != null ? gp.toFixed(2) : '—';
-  const setBar = (id, v) => { const el = $(id); el.style.width = v + '%'; el.parentElement.classList.toggle('low', id === 'bStress' ? v > 75 : v < 20); };
+  setT('hClock', clockStr());
+  setT('hDay', `${DAYS[weekday()]} · Week ${Math.floor(dayOf() / 7) + 1}`);
+  setT('hMoney', U.fmtMoney(S.money));
+  const gp = gpa(); setT('hGpa', gp != null ? gp.toFixed(2) : '—');
+  const setBar = (id, v) => { const el = $(id); const wv = Math.round(v) + '%'; if (el.style.width !== wv) el.style.width = wv; el.parentElement.classList.toggle('low', id === 'bStress' ? v > 75 : v < 20); };
   setBar('bEnergy', S.energy); setBar('bHunger', S.hunger); setBar('bStress', S.stress);
   const s = STORY[G.story.i];
-  $('objText').textContent = objText(s);
-  $('objChap').textContent = `Chapter ${s.chap}: ${CH[s.chap]}`;
+  const tgt0 = currentTarget(); setT('objText', tgt0 && tgt0.cls ? tgt0.text : objText(s));
+  setT('objChap', `Chapter ${s.chap}: ${CH[s.chap]}`);
   const tgt = currentTarget();
-  $('objDist').textContent = tgt ? `${tgt.story ? '' : '📍 ' + tgt.name + ' · '}${Math.round(U.dist(G.player.x, G.player.y, tgt.x, tgt.y) / 4)} m` : '';
-  $('phoneBadge').textContent = G.unread || '';
-  $('phoneBadge').style.display = G.unread ? 'block' : 'none';
+  setT('objDist', tgt ? `${tgt.story ? '' : '📍 ' + tgt.name + ' · '}${Math.round(U.dist(G.player.x, G.player.y, tgt.x, tgt.y) / 4)} m` : '');
+  setT('phoneBadge', G.unread || '');
+  { const d = G.unread ? 'block' : 'none'; if ($('phoneBadge').style.display !== d) $('phoneBadge').style.display = d; }
   const z = W.zoneAt(G.player.x, G.player.y);
   if (G.zone !== z.name) { if (G.zone !== undefined && G.zone !== null) banner(z.name, z.sub); G.zone = z.name; }
-  $('hZone').textContent = z.name;
+  setT('hZone', z.name);
   if (G.waypoint && U.dist(G.player.x, G.player.y, G.waypoint.x, G.waypoint.y) < 60) { toast(`📍 Arrived: ${G.waypoint.name}`); G.waypoint = null; }
 }
 let warnT = 0;
