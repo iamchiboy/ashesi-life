@@ -958,11 +958,11 @@ async function studySession(where, hours = 2) {
   return true;
 }
 // ------------------------------------------------------------ THE HIVE: banquet hall (events, fireside chats, church)
-const FIRESIDE_TOPICS = ['an alum who founded a fintech in Accra', 'a panel on public policy and national development', 'a founder building solar power for rural Ghana', 'alumni on their first jobs after Ashesi', 'a talk on mental health and student life', 'an engineer from a Ghanaian manufacturing company'];
 function hiveEvent() {
   const wd = weekday(), h = hourNow();
   if (wd === 0 && h >= 8 && h < 11.5) return { kind: 'church', label: '⛪ Join the Sunday church service (KCF)', sub: 'Worship, music and a short sermon in the Hive · until 11:30' };
-  if ((wd === 2 || wd === 4) && h >= 17.5 && h < 19) { const topic = FIRESIDE_TOPICS[Math.floor(dayOf() / 2) % FIRESIDE_TOPICS.length]; return { kind: 'fireside', label: '🔥 Attend tonight\'s fireside chat', sub: `With ${topic} · 17:30–19:00`, topic }; }
+  const pe = typeof passportNow === 'function' && passportNow();
+  if (pe) return { kind: 'passport', label: `🎟️ Attend the Passport Event: ${pe.title}`, sub: `${pe.host} · ${clockStr(pe.start)}–${clockStr(pe.end)} · attendance taken at ${clockStr(pe.start)}`, pe };
   return null;
 }
 async function hiveMenu(pl) {
@@ -971,16 +971,14 @@ async function hiveMenu(pl) {
   if (ev) items.push({ label: ev.label, sub: ev.sub, star: true, ev });
   items.push({ label: 'Sit for a while (30 min)', sub: 'A calm, open hall between events' });
   items.push({ label: 'Where do I eat?', sub: 'Akorno and Hallmark Café are right next door' });
-  const pick = await menu('🐝 The Hive Banquet Hall', 'Meetings, fireside chats, talks and events. Church services on Sunday mornings (such as KCF). Sunday service 08:00–11:30 · fireside chats Tue & Thu 17:30.', items);
+  const pick = await menu('🐝 The Hive Banquet Hall', 'Meetings, Passport Events, fireside chats and talks. Church services on Sunday mornings (such as KCF). Sunday service 08:00–11:30 · Passport Events about 3 times a month, Thu/Fri afternoons.', items);
   if (pick < 0) return;
   const it = items[pick];
   if (it.ev && it.ev.kind === 'church') {
     await rest('', Math.max(45, Math.round(11.5 * 60 - minOfDay())), { stress: -18, social: 8 }, '⛪ Singing, praying and catching up with friends…');
     toast('⛪ Sunday service done. You feel refreshed for the week.', 'good');
-  } else if (it.ev && it.ev.kind === 'fireside') {
-    await rest('', Math.max(30, Math.round(19 * 60 - minOfDay())), { stress: -6, social: 6 }, `🔥 Fireside chat with ${it.ev.topic}…`);
-    G.know.lead = Math.min(100, (G.know.lead || 0) + 5);
-    toast('🔥 Great fireside chat! Leadership knowledge +5', 'good');
+  } else if (it.ev && it.ev.kind === 'passport') {
+    await passportAttend(it.ev.pe);
   } else if (pick === items.length - 2) await rest('', 30, { stress: -4 }, '🐝 Sitting in the quiet Hive…');
   else await say(null, 'The Hive is the banquet hall. For food, go next door: Akorno (R4) for local dishes, or Hallmark Café (R5) for continental food and the grill.');
 }
@@ -1262,7 +1260,8 @@ const STORY = [
       const b = COMP.buddy;
       await say('buddy', `Hi ${G.name}! I'm ${b.name.split(' ')[0]}, your peer mentor. Third year, ${G.gender === 'female' ? 'Business Admin' : 'Computer Science'}. Any question at all, I'm your person.`);
       await say('buddy', "Let's grab dinner! We eat at Akorno (R4) or Hallmark Café (R5), the two cafeterias right next to the Hive. Akorno does local food, Hallmark does continental and grill. Pick one, I'll meet you there.");
-      await say('buddy', 'The Hive (R1) itself is our banquet hall: meetings, fireside chats with guest speakers, and church services on Sunday mornings, like KCF.');
+      await say('buddy', 'The Hive (R1) itself is our banquet hall: meetings, church services on Sunday mornings like KCF, and Passport Events, about three a month.');
+      await say('buddy', `Passport Events are talks and fireside chats, and they are a graduation requirement: you need ${typeof PASSPORT_REQUIRED !== 'undefined' ? PASSPORT_REQUIRED : 5} in first year. Attendance is taken at the start, so never be late!`);
       advanceTime(70);
     },
   },
