@@ -773,6 +773,16 @@ const touch = { active: false, dx: 0, dy: 0 };
   // iPads say they are Macs, so also check for a touch screen (coarse pointer / touch points)
   const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 1 || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
   if (isTouch) document.body.classList.add('touch');
+  // safety net: whatever the device claims, the first real touch turns the touch controls on
+  const touched = () => document.body.classList.add('touch');
+  window.addEventListener('touchstart', touched, { once: true, passive: true, capture: true });
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') touched(); }, { capture: true, passive: true });
+  // the joystick also works with a mouse or an iPad trackpad (touch is handled above)
+  let pid = null;
+  stick.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; pid = e.pointerId; const r = stick.getBoundingClientRect(); sx = r.left + r.width / 2; sy = r.top + r.height / 2; touch.active = true; try { stick.setPointerCapture(pid); } catch (_) {} e.preventDefault(); });
+  stick.addEventListener('pointermove', (e) => { if (e.pointerId !== pid) return; let dx = e.clientX - sx, dy = e.clientY - sy; const d = Math.hypot(dx, dy), m = 45; if (d > m) { dx = (dx / d) * m; dy = (dy / d) * m; } knob.style.transform = `translate(${dx}px,${dy}px)`; touch.dx = dx / m; touch.dy = dy / m; });
+  const pend = (e) => { if (e.pointerId === pid) { pid = null; end(); } };
+  stick.addEventListener('pointerup', pend); stick.addEventListener('pointercancel', pend);
 })();
 
 // ------------------------------------------------------------ PLAYER UPDATE
