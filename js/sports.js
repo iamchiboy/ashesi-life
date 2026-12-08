@@ -13,6 +13,26 @@ const SPORT_CLUBS = {
   athletics: { name: 'Ashesi Athletics Club', short: 'Athletics', icon: '🏃', venue: 'field', days: [1, 4], from: 6, to: 7.5, captain: 'Ruth Achieng', drill: ['400 m repeats on the track', 'Sprint starts', 'Long easy run around campus'], game: 'Sprint race', color: '#8e44ad' },
 };
 const OPPONENTS = ['Class of 2027', 'Class of 2028', 'Class of 2029', 'The Faculty & Staff team', 'Class of 2027 Engineers', 'The Business Bulls'];
+// Real Ashesi campus league teams. Football: the Ashesi Premier League; basketball: the
+// Ashesi Basketball Association (ABA) league. Players pick a team when they join.
+const TEAMS = {
+  football: { league: 'Ashesi Premier League', male: ['Red Army', 'Highlanders FC', 'Northside FC', 'Elite FC', 'Kasanoma', 'Legends United FC'], female: ['Highlite'] },
+  basketball: { league: 'ABA League', male: ['Berekuso Warriors', 'Longshots', 'Hillblazers', 'Los Ashtros', 'AshKnights'], female: ['Celestial Storm', 'Rising Phoenix'] },
+};
+const teamList = (k) => TEAMS[k] && (TEAMS[k][G.gender === 'female' ? 'female' : 'male']);
+function myTeam(k) { const m = SP$().clubs[k]; if (!m || !TEAMS[k]) return null; if (!m.team) m.team = teamList(k)[0]; return m.team; }
+const sideName = (k) => myTeam(k) || 'Your class';
+const leagueName = (k) => (TEAMS[k] ? TEAMS[k].league : 'Inter-class league');
+function opponentFor(k, day) {
+  const mine = myTeam(k), pool = mine ? teamList(k).filter((t) => t !== mine) : [];
+  const list = pool.length ? pool : OPPONENTS;
+  return list[(Math.floor(day / 7) + k.length) % list.length];
+}
+async function pickTeam(k) {
+  const list = teamList(k);
+  const ch = await choose({ name: SPORT_CLUBS[k].captain, role: `${leagueName(k)} rep`, look: captainLook(k) }, `${SPORT_CLUBS[k].icon} Which ${leagueName(k)} team do you want to play for?`, list);
+  return list[Math.max(0, ch)];
+}
 
 function SP$() {
   if (!G.flags.sports) G.flags.sports = { clubs: {}, seen: {}, trophies: 0, wins: 0, losses: 0, lastDecay: dayOf(), history: [] };
@@ -77,8 +97,8 @@ placeMenu = async function (pl) {
 async function clubInfo(k) {
   const c = SPORT_CLUBS[k], sp = SP$();
   const n = Object.keys(sp.clubs).length;
-  const ch = await choose({ name: c.captain, role: `Captain, ${c.name}`, look: captainLook(k) }, `${c.icon} We train ${clubDays(c)}, ${hrStr(c.from)}–${hrStr(c.to)} at the ${venueName(c.venue)}, and play inter-class league matches on Saturday mornings. Want to join?`, n >= 2 ? ['Maybe later (you are already in 2 clubs)'] : ['Yes, sign me up!', 'Maybe later']);
-  if (n < 2 && ch === 0) joinClub(k);
+  const ch = await choose({ name: c.captain, role: `Captain, ${c.name}`, look: captainLook(k) }, `${c.icon} We train ${clubDays(c)}, ${hrStr(c.from)}–${hrStr(c.to)} at the ${venueName(c.venue)}, and play ${TEAMS[k] ? leagueName(k) : 'inter-class league'} matches on Saturday mornings. Want to join?`, n >= 2 ? ['Maybe later (you are already in 2 clubs)'] : ['Yes, sign me up!', 'Maybe later']);
+  if (n < 2 && ch === 0) await joinClub(k);
 }
 async function clubDesk() {
   const sp = SP$();
@@ -88,14 +108,15 @@ async function clubDesk() {
   const k = items[pick].k;
   if (sp.clubs[k]) { if ((await choose('coach', `Leave the ${SPORT_CLUBS[k].short} club?`, ['Yes, I need more time for school', 'No, stay'])) === 0) { delete sp.clubs[k]; toast(`You left the ${SPORT_CLUBS[k].name}.`); } }
   else if (Object.keys(sp.clubs).length >= 2) await say('coach', 'Two clubs is the limit. Your grades come first!');
-  else { await say('coach', `${SPORT_CLUBS[k].name}! Good choice. Practice is ${clubDays(SPORT_CLUBS[k])}, ${hrStr(SPORT_CLUBS[k].from)} at the ${venueName(SPORT_CLUBS[k].venue)}. Don't be late.`); joinClub(k); }
+  else { await say('coach', `${SPORT_CLUBS[k].name}! Good choice. Practice is ${clubDays(SPORT_CLUBS[k])}, ${hrStr(SPORT_CLUBS[k].from)} at the ${venueName(SPORT_CLUBS[k].venue)}. Don't be late.`); await joinClub(k); }
 }
-function joinClub(k) {
+async function joinClub(k) {
   const sp = SP$(), c = SPORT_CLUBS[k];
-  sp.clubs[k] = { joined: dayOf(), skill: 10 + (G.stats.fitness || 0) / 5, att: 0, missed: 0 };
+  const team = TEAMS[k] ? await pickTeam(k) : null;
+  sp.clubs[k] = { joined: dayOf(), skill: 10 + (G.stats.fitness || 0) / 5, att: 0, missed: 0, team };
   addStat('social', 6); sfx('good');
-  toast(`${c.icon} You joined the ${c.name}! Practice ${clubDays(c)} ${hrStr(c.from)}–${hrStr(c.to)}.`, 'good');
-  message(c.captain, `Welcome to the ${c.short} family! ${c.icon} See you ${clubDays(c)} at ${hrStr(c.from)}, ${venueName(c.venue)}.`);
+  toast(`${c.icon} You joined ${team ? team + ' (' + leagueName(k) + ')' : 'the ' + c.name}! Practice ${clubDays(c)} ${hrStr(c.from)}–${hrStr(c.to)}.`, 'good');
+  message(c.captain, `Welcome to ${team ? team : 'the ' + c.short + ' family'}! ${c.icon} See you ${clubDays(c)} at ${hrStr(c.from)}, ${venueName(c.venue)}.`);
 }
 const CAPT_LOOKS = {};
 function captainLook(k) { if (CAPT_LOOKS[k]) return CAPT_LOOKS[k]; const r = U.rng(k.length * 97 + k.charCodeAt(0)); const L = randLook(r, 'student'); L.top = SPORT_CLUBS[k].color; L.bottomType = 'shorts'; L.bottom = '#111111'; L.tee = false; L.bag = false; return (CAPT_LOOKS[k] = L); }
@@ -104,7 +125,7 @@ function captainLook(k) { if (CAPT_LOOKS[k]) return CAPT_LOOKS[k]; const r = U.r
 function sessionsOn(k, day) {
   const c = SPORT_CLUBS[k], out = [], wd = day % 7;
   if (c.days.includes(wd)) out.push({ key: `${k}-p-${day}`, from: day * 1440 + c.from * 60, to: day * 1440 + c.to * 60, match: false });
-  if (wd === 6) out.push({ key: `${k}-m-${day}`, from: day * 1440 + 9.5 * 60, to: day * 1440 + 12 * 60, match: true, opp: OPPONENTS[(day + k.length) % OPPONENTS.length] });
+  if (wd === 6) out.push({ key: `${k}-m-${day}`, from: day * 1440 + 9.5 * 60, to: day * 1440 + 12 * 60, match: true, opp: opponentFor(k, day) });
   return out;
 }
 function currentSession(k) { return sessionsOn(k, dayOf()).find((s) => G.time >= s.from && G.time <= s.to && !SP$().seen[s.key]) || null; }
@@ -124,7 +145,7 @@ async function practice(k, s) {
 async function playMatch(k, s) {
   const c = SPORT_CLUBS[k], sp = SP$(), m = sp.clubs[k];
   sp.seen[s.key] = 'played';
-  await fade(`${c.icon} Inter-class league<br><small>${c.short}: Your class vs ${s.opp}</small>`, 1500);
+  await fade(`${c.icon} ${leagueName(k)}<br><small>${sideName(k)} vs ${s.opp}</small>`, 1500);
   await say('coach', `Big game today against ${s.opp}. ${m.att < 2 ? 'You have barely trained, but we need you.' : 'You have trained hard. Trust it.'} Give everything!`);
   const score = await sportMinigame(k, m.skill);
   // the team result mixes your performance with your teammates' (and a bit of luck)
@@ -132,9 +153,9 @@ async function playMatch(k, s) {
   const win = team > 0.5;
   m.skill = Math.min(100, m.skill + 4);
   await rest('', 90, { energy: -20, stress: win ? -25 : -8, social: 12, fitness: 6 }, `${c.icon} The final whistle…`);
-  if (win) { sp.wins++; addStat('rep', 6); sfx('good'); banner(`${c.short.toUpperCase()}: WIN!`, `Your class beat ${s.opp}. You scored ${score}/5.`); }
+  if (win) { sp.wins++; addStat('rep', 6); sfx('good'); banner(`${c.short.toUpperCase()}: WIN!`, `${sideName(k)} beat ${s.opp}. You scored ${score}/5.`); }
   else { sp.losses++; addStat('rep', 1); toast(`${c.icon} Lost to ${s.opp}. You scored ${score}/5. Next time!`, 'warn'); }
-  if (sp.wins > 0 && sp.wins % 3 === 0 && win) { sp.trophies++; message('Coach Amankwah', `🏆 Three league wins! Your ${c.short} team takes the monthly trophy. Proud of you!`); }
+  if (sp.wins > 0 && sp.wins % 3 === 0 && win) { sp.trophies++; message('Coach Amankwah', `🏆 Three league wins! ${myTeam(k) || 'Your ' + c.short + ' team'} takes the monthly trophy. Proud of you!`); }
   sp.history.unshift(`${c.icon} ${win ? 'W' : 'L'} vs ${s.opp} (${score}/5)`); sp.history.length = Math.min(sp.history.length, 8);
 }
 
@@ -310,7 +331,7 @@ if (typeof workPlannerHTML === 'function') {
     if (!clubs.length) html += '<div class="wks"><span>Not in a club yet. Join one at the Sports Centre (S2): football, basketball, volleyball, table tennis or athletics.</span><button class="small" onclick="setWaypointCode(\'S2\');closePhone()">Go</button></div>';
     for (const k of clubs) {
       const c = SPORT_CLUBS[k], m = sp.clubs[k], ns = nextSession(k), now = currentSession(k);
-      html += `<div class="wk" style="border-left-color:${c.color}"><div class="wkt">${c.icon} ${c.name}</div><div class="wks"><span>${clubDays(c)} ${hrStr(c.from)}–${hrStr(c.to)} · ${venueName(c.venue)}</span><span>skill ${Math.round(m.skill)}</span></div><div class="wks"><span style="font-weight:700;color:${now ? '#d35400' : '#555'}">${now ? (now.match ? `MATCH NOW vs ${now.opp}!` : 'PRACTICE IS ON NOW!') : ns ? `Next: ${ns.match ? 'match vs ' + ns.opp : 'practice'}, ${DAYS[weekday(ns.from)].slice(0, 3)} ${clockStr(ns.from)}` : ''}</span><button class="small" onclick="setWaypointCode('${c.venue}');closePhone()">Go</button></div><div class="wks"><span>Attended ${m.att} · missed ${m.missed}</span></div></div>`;
+      html += `<div class="wk" style="border-left-color:${c.color}"><div class="wkt">${c.icon} ${myTeam(k) ? myTeam(k) + ' · ' + leagueName(k) : c.name}</div><div class="wks"><span>${clubDays(c)} ${hrStr(c.from)}–${hrStr(c.to)} · ${venueName(c.venue)}</span><span>skill ${Math.round(m.skill)}</span></div><div class="wks"><span style="font-weight:700;color:${now ? '#d35400' : '#555'}">${now ? (now.match ? `MATCH NOW vs ${now.opp}!` : 'PRACTICE IS ON NOW!') : ns ? `Next: ${ns.match ? 'match vs ' + ns.opp : 'practice'}, ${DAYS[weekday(ns.from)].slice(0, 3)} ${clockStr(ns.from)}` : ''}</span><button class="small" onclick="setWaypointCode('${c.venue}');closePhone()">Go</button></div><div class="wks"><span>Attended ${m.att} · missed ${m.missed}</span></div></div>`;
     }
     if (sp.history.length) html += `<div class="wks"><span>${sp.history.slice(0, 4).join(' · ')}</span></div>`;
     return _sp_planner() + html;
