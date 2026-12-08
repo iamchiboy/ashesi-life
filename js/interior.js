@@ -8,13 +8,14 @@ const WALL_H = 96;
 function hasInterior(pl) {
   if (!pl) return false;
   if (pl.type === 'class' || pl.type === 'library') return true;
-  if (pl.id === 'R1') return true;
+  if (pl.id === 'R1' || pl.id === 'R4' || pl.id === 'R5') return true;
   if (pl.type === 'hall' && pl.id === G.hall) return true;
   return false;
 }
 // opening hours: academic buildings and the library close at night
-const BUILDING_HOURS = { class: [6, 22, 'Academic buildings'], library: [7, 23, 'The Warren Library'] };
-function buildingOpen(pl) { const h = pl && BUILDING_HOURS[pl.type]; if (!h) return true; const hr = hourNow(); return hr >= h[0] && hr < h[1]; }
+const BUILDING_HOURS = { class: [6, 22, 'Academic buildings'], library: [7, 23, 'The Warren Library'], R4: [7, 21, 'The cafeterias'], R5: [7, 21, 'The cafeterias'] };
+const hoursOf = (pl) => pl && (BUILDING_HOURS[pl.id] || BUILDING_HOURS[pl.type]);
+function buildingOpen(pl) { const h = hoursOf(pl); if (!h) return true; const hr = hourNow(); return hr >= h[0] && hr < h[1]; }
 function storyTargetIs(id) { const s = STORY[G.story.i]; return s && targetId(s) === id; }
 
 // ------------------------------------------------------------ ROOM BUILDERS
@@ -22,6 +23,7 @@ function buildRoom(pl) {
   if (pl.type === 'class') return buildClassroom(pl);
   if (pl.type === 'library') return buildLibrary(pl);
   if (pl.id === 'R1') return buildHive(pl);
+  if (pl.id === 'R4' || pl.id === 'R5') return buildCafeteria(pl);
   return buildHallRoom(pl);
 }
 function person(x, y, look, dir, o = {}) { return Object.assign({ x, y, look, dir, walk: 0, talk: null }, o); }
@@ -100,6 +102,37 @@ function buildHive(pl) {
   room.spots.push({ x: 500, y: 236, label: ev ? ev.label.replace(/^\S+\s/, '') : 'The Hive: events and seating', main: true });
   room.spots.push({ x: 940, y: 250, label: 'Notice board', act: () => say(null, U.pick(Math.random, [`📌 Passport Events: about 3 a month, Thu/Fri at 15:30 here in the Hive. Attendance is taken at the start. First-years need ${PASSPORT_REQUIRED}!`, '📌 KCF Sunday service: 08:00 in the Hive. Come as you are.', '📌 Hungry? Akorno (R4) and Hallmark Café (R5) are right next door.', '📌 Ashesi Debate Society: auditions in Jackson Hall, Wednesday 18:00.'])) });
   room.furn.push({ t: 'board', x: 960, y: 230, w: 14, h: 60 });
+  return room;
+}
+// Akorno and Hallmark Café: a food counter with staff, a queue at mealtimes, tables and chairs
+function buildCafeteria(pl) {
+  const r = roomRng(pl), hm = pl.id === 'R5';
+  const h = hourNow(), meal = (h >= 7 && h < 9.5) || (h >= 11.5 && h < 14.5) || (h >= 17.5 && h < 20.5);
+  const room = { kind: 'cafe', pl, w: 940, h: 620, floor: hm ? 'tiles' : 'tiles2', title: hm ? 'Hallmark Café' : 'Akorno', sub: (hm ? 'Continental dishes and grill' : 'Local Ghanaian dishes') + (meal ? ' · busy at mealtime' : ''), furn: [], people: [], spots: [] };
+  room.wallDeco = [{ t: 'window', x: 30, w: 110 }, { t: 'menu', x: 190, w: 560, text: hm ? 'HALLMARK CAFÉ · GRILL · PASTA · CREPES · SALADS · SMOOTHIES' : 'AKORNO · TODAY: JOLLOF · WAAKYE · BANKU & OKRO · RED-RED' }, { t: 'window', x: 800, w: 110 }];
+  room.furn.push({ t: 'counter', x: 190, y: 130, w: 560, h: 40, solid: true, col: hm ? '#2c3e50' : '#c0392b', food: true });
+  const staff = { skin: '#5a3a24', top: hm ? '#2c3e50' : '#ffffff', bottom: '#222222', bottomType: 'pants', hair: 'cap', hairColor: hm ? '#2c3e50' : '#ffffff' };
+  for (let i = 0; i < 3; i++) room.people.push(person(290 + i * 180, 120, Object.assign({}, staff, { skin: U.pick(r, ['#4a2f1d', '#5a3a24', '#6b4429']), female: i !== 1 }), 0, { pool: hm ? 'hmServer' : 'akServer' }));
+  // queue at the counter
+  for (let i = 0, q = meal ? 5 : 1; i < q; i++) room.people.push(person(560 + i * 34, 215 + (i % 2) * 6, randLook(r, 'student'), 3, { pool: 'queue' }));
+  // tables with chairs: long shared tables at Akorno, small café tables at Hallmark
+  const seats = [];
+  const addTable = (x, y, w, perSide) => {
+    room.furn.push({ t: 'table', x, y, w, h: 44, solid: true, dishes: true });
+    for (let k = 0; k < perSide; k++) {
+      const cx = x + (w / perSide) * (k + 0.5);
+      room.furn.push({ t: 'chair', x: cx - 12, y: y - 24, w: 24, h: 18, flat: true, back: 'up', col: hm ? '#34495e' : '#a04030' });
+      room.furn.push({ t: 'chair', x: cx - 12, y: y + 52, w: 24, h: 18, flat: true, back: 'down', col: hm ? '#34495e' : '#a04030' });
+      seats.push([cx, y - 6, 0], [cx, y + 72, 3]);
+    }
+  };
+  if (hm) { for (let row = 0; row < 3; row++) for (let col = 0; col < 4; col++) addTable(80 + col * 215, 290 + row * 110, 100, 2); }
+  else { for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) addTable(70 + col * 290, 290 + row * 110, 180, 3); }
+  const n = Math.round(seats.length * (meal ? 0.7 : 0.25));
+  for (let i = 0; i < n && seats.length; i++) { const k = Math.floor(r() * seats.length), [x, y, d] = seats.splice(k, 1)[0]; room.people.push(person(x, y, randLook(r, i % 11 === 0 ? 'lecturer' : 'student'), d, { seated: true, pool: 'diner' })); }
+  room.spots.push({ x: 470, y: 200, label: hm ? 'Order at the counter: Hallmark Café menu' : 'Order at the counter: Akorno menu', main: true });
+  room.spots.push({ x: 900, y: 250, label: 'Notice board', act: () => say(null, U.pick(Math.random, ['📌 Passport Event this week in the Hive. Attendance is taken at the start!', hm ? '📌 Try Akorno next door for local dishes.' : '📌 Fancy pasta or crepes? Hallmark Café is next door.', '📌 Please return your tray. Thank you!', '📌 Lost: blue water bottle with an Ashesi sticker. Please return to the Porters’ Lodge.'])) });
+  room.furn.push({ t: 'board', x: 920, y: 230, w: 14, h: 60 });
   return room;
 }
 function buildHallRoom(pl) {
@@ -198,9 +231,11 @@ findNear = function () {
 const ROOM_LINES = {
   classmate: ['Shh, the lecture is starting.', 'Did you do the reading? I skimmed it.', 'Can I borrow a pen? Mine just died.', 'This lecturer cold-calls. Stay awake!'],
   studier: ['Midterms are coming, I live here now.', 'The Wi-Fi in this room is the best on campus.', 'Group project meeting at 4. Ugh.', 'Want to study together later?'],
-  diner: ['The jollof today is sweet, try it!', 'Waakye with shito. Nothing beats it.', 'Sit with us! We are talking about the football final.', 'I came for food, stayed for gist.'],
+  diner: ['The food today is sweet, try it!', 'Akorno or Hallmark tomorrow? We always argue about this.', 'Sit with us! We are talking about the football final.', 'I came for food, stayed for gist.'],
   queue: ['This queue is long, but the red-red is worth it.', 'They say the kelewele finishes fast. Hurry!'],
   server: ['Next! What will you take today?', 'Jollof or waakye, my dear?', 'Fresh kelewele just came out.'],
+  akServer: ['Next! Jollof, waakye or banku today?', 'The okro stew is fresh, my dear.', 'Take some shito with it!'],
+  hmServer: ['Welcome to Hallmark! What can I get you?', 'The grilled chicken just came off the grill.', 'Crepes or a smoothie with that?'],
   speaker: ['Thank you for coming! Ask me anything.', 'When I sat where you are sitting, I had no idea what I wanted to build.', 'Ethics is not a class you pass. It is how you live.'],
   audience: ['This speaker is so inspiring.', 'I have a question for the Q&A. Should I ask it?', 'One more Passport Event and I have my five for the year!'],
   church: ['Good morning! Welcome to service.', 'The choir is on fire today!', 'After service we go to Akorno for brunch?'],
@@ -235,7 +270,7 @@ interact = async function () {
     return;
   }
   if (near.kind === 'place' && hasInterior(near.o)) {
-    if (!buildingOpen(near.o)) { const h = BUILDING_HOURS[near.o.type]; G.busy = true; try { await say(null, `🔒 ${near.o.name} is locked for the night. ${h[2]} ${h[2].startsWith('The') ? 'is' : 'are'} open ${U.pad2(h[0])}:00–${U.pad2(h[1])}:00. You can study in your hall room.`); } finally { G.busy = false; } return; }
+    if (!buildingOpen(near.o)) { const h = hoursOf(near.o), food = near.o.type === 'food'; G.busy = true; try { await say(null, food ? `🔒 ${near.o.name} is closed now. The cafeterias are open ${U.pad2(h[0])}:00–${U.pad2(h[1])}:00. The Grill (R2) and Bliss Lounge (R3) stay open later, or buy snacks in Berekuso.` : `🔒 ${near.o.name} is locked for the night. ${h[2]} ${h[2].startsWith('The') ? 'is' : 'are'} open ${U.pad2(h[0])}:00–${U.pad2(h[1])}:00. You can study in your hall room.`); } finally { G.busy = false; } return; }
     G.busy = true;
     try { await enterInterior(near.o); } finally { G.busy = false; }
     return;
@@ -395,13 +430,20 @@ function drawFurniture(f, room, t) {
       if (room.kind === 'class' && f.t === 'desk') { ctx.fillStyle = '#f4f4f4'; ctx.fillRect(x + 20, y + 6, 16, 11); ctx.fillRect(x + 70, y + 6, 16, 11); }
       break;
     }
+    case 'chair': {
+      ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(x + 3, y + 3, w, h);
+      ctx.fillStyle = f.col || '#8b5a2b'; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x + 2, y + 2, w - 4, 3);
+      ctx.fillStyle = U.shade(f.col || '#8b5a2b', -0.3); if (f.back === 'up') ctx.fillRect(x - 1, y - 5, w + 2, 6); else ctx.fillRect(x - 1, y + h - 1, w + 2, 6);
+      break;
+    }
     case 'table': {
       shadow();
       ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x + 8, y + h, 6, 10); ctx.fillRect(x + w - 14, y + h, 6, 10);
       ctx.fillStyle = '#8b5a2b'; ctx.fillRect(x, y + h - 6, w, 8);
-      ctx.fillStyle = room.kind === 'hive' ? '#c98a52' : '#b07a48'; ctx.fillRect(x, y, w, h - 4);
+      ctx.fillStyle = room.kind === 'cafe' ? (room.pl.id === 'R5' ? '#e8e2d6' : '#c98a52') : '#b07a48'; ctx.fillRect(x, y, w, h - 4);
       ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y, w, 3);
-      if (f.dishes) { const r = U.rng(Math.floor(x + y)); for (let k = 0; k < 4; k++) { if (r() < 0.35) continue; const px = x + 25 + k * 40, py = y + 10 + (k % 2) * 14; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(px, py, 11, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = U.pick(r, ['#d35400', '#8b4a1f', '#c0392b', '#e8c547']); ctx.beginPath(); ctx.ellipse(px, py - 1, 7, 3.5, 0, 0, 7); ctx.fill(); } }
+      if (f.dishes) { const r = U.rng(Math.floor(x + y)); for (let k = 0; k < 4; k++) { if (r() < 0.35) continue; const px = x + 25 + k * 40, py = y + 10 + (k % 2) * 14; if (px > x + w - 14) continue; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(px, py, 11, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = U.pick(r, ['#d35400', '#8b4a1f', '#c0392b', '#e8c547']); ctx.beginPath(); ctx.ellipse(px, py - 1, 7, 3.5, 0, 0, 7); ctx.fill(); } }
       else { ctx.fillStyle = '#f4f4f4'; ctx.fillRect(x + 14, y + 8, 18, 12); ctx.fillStyle = '#2c3e50'; ctx.fillRect(x + w - 40, y + 6, 26, 16); }
       break;
     }
@@ -468,6 +510,6 @@ setInterval(() => {
   if (!room || G.mode !== 'play' || G.busy || G.modal || G.paused || buildingOpen(room.pl)) return;
   if (closingWarned === room) return;
   closingWarned = room;
-  toast(`🔒 ${room.pl.name} is closing for the night. Time to head home.`, 'warn');
+  toast(room.pl.type === 'food' ? `🔒 ${room.pl.name} is closing. See you tomorrow!` : `🔒 ${room.pl.name} is closing for the night. Time to head home.`, 'warn');
   exitInterior();
 }, 1000);
