@@ -62,7 +62,7 @@ function workNewDay(day) {
     const k = courseKey(ck);
     const pool = WK.titles[k] || ['Assignment'];
     const id = 't' + ++w.seq;
-    w.tasks.push({ id, type: 'asg', course: k, title: `${COURSES[k].short} ${kind}: ${pool[week % pool.length]}`, hours, prog: 0, q: 0, due: (day + days) * 1440 + 23 * 60 + 59, set: day });
+    w.tasks.push({ id, type: 'asg', course: k, title: `${COURSES[k].short} ${kind}: ${pool[week % pool.length]}`, hours: Math.max(1, Math.round(hours * PACE.homework)), prog: 0, q: 0, due: (day + days) * 1440 + 23 * 60 + 59, set: day });
     if (G.story.i >= 5) message(CAST[COURSES[k].lecturer] ? CAST[COURSES[k].lecturer].name : COURSES[k].name, `New on Canvas: ${COURSES[k].short} ${kind}. Due ${dueStr((day + days) * 1440 + 23 * 60 + 59)}. Start early!`);
     if (G.story.i >= 5 && !w.howTold) { w.howTold = 1; setTimeout(() => toast('📝 How to do assignments and readings: go to the Warren Library (A2), an empty classroom, or the desk in your room, and press E to study. Phone → 📋 Tasks has buttons that point the way.', 'obj'), 2500); }
   }
@@ -184,12 +184,12 @@ async function workOnTask(t, hours) {
       const late = G.time > t.due;
       const grade = t.q * (late ? 0.7 : 1);
       closeTask(t, grade, late ? 'late' : 'on time');
-      addStat('stress', -10);
+      addStat('stress', Math.round(-10 * PACE.relief));
       sfx('good');
       toast(`✅ Submitted: ${t.title}. Grade ${Math.round(grade * 100)}%${late ? ' (late, −30%)' : ''}`, 'good');
     } else {
       toast(`✅ Your part of "${t.title}" is done. Now the presentation!`, 'good');
-      addStat('stress', -6);
+      addStat('stress', Math.round(-6 * PACE.relief));
     }
   } else toast(`📝 ${t.title}: ${Math.round(t.prog * 10) / 10}/${t.hours}h done (session quality ${Math.round(f * 100)}%)`);
   return true;

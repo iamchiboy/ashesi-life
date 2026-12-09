@@ -35,6 +35,22 @@ const G = {
   hall: 'H1', startup: null, waypoint: null, lastDay: 0, classChecked: 14 * 60,
 };
 let COMP = companions('male');
+// pace knobs (set by calm.js from G.flags.pace): clock speed, needs drain, passive stress
+let TIME_SCALE = 1, NEEDS_SCALE = 1, STRESS_SCALE = 1;
+const PACES = {
+  chill:    { id: 'chill',    icon: '🌿', name: 'Chill',       speed: 0.5,  late: 10, needs: 0.75, homework: 0.7,  stress: 0.35, relief: 1.5,  classStress: -3, forgiveMiss: true,  alarms: false,
+              desc: 'Slow clock, 10 min late limit, lighter homework. A missed class is only a warning.' },
+  balanced: { id: 'balanced', icon: '⚖️', name: 'Balanced',    speed: 0.67, late: 5,  needs: 0.9,  homework: 0.85, stress: 0.5,  relief: 1.3,  classStress: -2, forgiveMiss: false, alarms: false,
+              desc: 'A calmer clock and a little less homework. Recommended.' },
+  real:     { id: 'real',     icon: '🔥', name: 'Real Ashesi', speed: 1,    late: 5,  needs: 1,    homework: 1,    stress: 1,    relief: 1,    classStress: 4,  forgiveMiss: false, alarms: true,
+              desc: 'The full pressure: fast clock, every rule enforced.' },
+};
+let PACE = PACES.balanced;
+function setPace(id) {
+  PACE = PACES[id] || PACES.balanced;
+  G.flags.pace = PACE.id;
+  TIME_SCALE = PACE.speed; NEEDS_SCALE = PACE.needs; STRESS_SCALE = PACE.stress; LATE_LIMIT = PACE.late;
+}
 const T0 = performance.now();
 let gameT = 0;
 
@@ -75,12 +91,12 @@ function weatherOf(day) {
 }
 
 // ------------------------------------------------------------ UI HELPERS (toasts, banners, modals)
-function toast(text, kind = '') {
+function toast(text, kind = '', dur = 3600) {
   const el = document.createElement('div');
   el.className = 'toast ' + kind; el.innerHTML = text;
   $('toasts').appendChild(el);
-  setTimeout(() => el.classList.add('out'), 3600);
-  setTimeout(() => el.remove(), 4200);
+  setTimeout(() => el.classList.add('out'), dur);
+  setTimeout(() => el.remove(), dur + 600);
 }
 function banner(title, sub) {
   $('bannerTitle').textContent = title; $('bannerSub').textContent = sub || '';
@@ -208,9 +224,9 @@ function tickNeeds(min, o = {}) {
   const h = min / 60, S = G.stats;
   if (o.sleep) { S.energy += 13 * h; S.hunger -= 2 * h; S.stress -= 3 * h; }
   else {
-    S.energy -= 3.6 * h * (o.work || 1);
-    S.hunger -= 4.6 * h;
-    S.stress += (isWeekday() ? 0.8 : -0.6) * h * (o.work || 1);
+    S.energy -= 3.6 * h * (o.work || 1) * NEEDS_SCALE;
+    S.hunger -= 4.6 * h * NEEDS_SCALE;
+    S.stress += (isWeekday() ? 0.8 * STRESS_SCALE : -0.6) * h * (o.work || 1);
   }
   ['energy', 'hunger', 'stress'].forEach((k) => (S[k] = U.clamp(S[k], 0, 100)));
 }
@@ -237,9 +253,6 @@ function dailyCheck() {
       G.stats.money += profit;
       if (Math.random() < 0.5) message(s.name, `Yesterday's profit: ${U.fmtMoney(profit)}. Valuation now ${U.fmtMoney(valuation())}.`);
     }
-    const w = weatherOf(G.lastDay);
-    if (w === 'harmattan') toast('🌫️ Harmattan haze today: dry, dusty winds from the Sahara.');
-    if (w === 'rain') toast('🌧️ Rainy day on the hill.');
   }
 }
 function checkClasses() {
@@ -250,8 +263,11 @@ function checkClasses() {
       const end = c.start + CLASS_LEN;
       if (end > from && end <= to && !G.classLog[c.key]) {
         G.classLog[c.key] = 'missed';
-        courseRec(c.course).tot++;
-        if (G.story.i >= 5) toast(`❌ You missed ${COURSES[c.course].short}. Attendance matters!`, 'warn');
+        if (PACE.forgiveMiss) { if (G.story.i >= 5) toast(`🌿 You missed ${COURSES[c.course].short}. On Chill pace it won't count, but try to make the next one.`); }
+        else {
+          courseRec(c.course).tot++;
+          if (G.story.i >= 5) toast(`❌ You missed ${COURSES[c.course].short}. Attendance matters!`, 'warn');
+        }
       }
     }
   }
@@ -265,7 +281,7 @@ function classReminders() {
     const left = c.start - G.time, C = COURSES[c.course], pl = W.placeById(C.place);
     const far = !pl || U.dist(G.player.x, G.player.y, pl.x, pl.y) > 120;
     if (left <= 30 && left > 10 && !REMINDED.has(c.key + 'a')) { REMINDED.add(c.key + 'a'); sfx('blip'); toast(`📚 ${C.short} starts at ${clockStr(c.start)} in ${C.room} (${C.place}). More than ${LATE_LIMIT} min late = absent!`, 'obj'); }
-    if (left <= 8 && left > 0 && far && !REMINDED.has(c.key + 'b')) { REMINDED.add(c.key + 'b'); sfx('bad'); toast(`⏰ ${C.short} starts in ${Math.ceil(left)} min! Hurry to ${C.place}.`, 'warn'); }
+    if (PACE.alarms && left <= 8 && left > 0 && far && !REMINDED.has(c.key + 'b')) { REMINDED.add(c.key + 'b'); sfx('bad'); toast(`⏰ ${C.short} starts in ${Math.ceil(left)} min! Hurry to ${C.place}.`, 'warn'); }
   }
 }
 function courseRec(k) { return (G.courses[k] = G.courses[k] || { att: 0, tot: 0, quiz: [] }); }
@@ -899,7 +915,7 @@ function npcName(n) { if (!n.nm) n.nm = U.pick(Math.random, n.look.female ? FN.f
 
 // ------------------------------------------------------------ PLACE MENUS
 // Ashesi rule: more than 5 minutes late = marked absent. Classes last 75 minutes.
-const LATE_LIMIT = 5, CLASS_LEN = 75;
+let LATE_LIMIT = 5; const CLASS_LEN = 75;
 function activeClassAt(placeId) {
   const now = G.time;
   for (const c of classesOn(dayOf())) {
@@ -939,7 +955,7 @@ async function attendClass(c) {
   G.counters.classes++;
   G.know[c.course] = Math.min(100, (G.know[c.course] || 0) + 8);
   advanceTime(Math.max(30, c.start + CLASS_LEN - G.time), { work: 1.4 });
-  addStat('stress', 4);
+  addStat('stress', PACE.classStress);
   toast(`📘 Class done: ${Math.round(score * 100)}% on the quiz. GPA: ${gpa() != null ? gpa().toFixed(2) : '—'}`);
 }
 async function studySession(where, hours = 2) {
@@ -995,7 +1011,7 @@ async function eatMenu(menuKey) {
 async function rest(name, mins, eff, text) {
   await fade(text || name, 1000);
   advanceTime(mins);
-  Object.entries(eff).forEach(([k, v]) => addStat(k, v));
+  Object.entries(eff).forEach(([k, v]) => addStat(k, k === 'stress' && v < 0 ? Math.round(v * PACE.relief) : v));
 }
 async function sleepUntil(hour) {
   await fade('😴 Sleeping…', 1500);
@@ -1688,6 +1704,7 @@ function renderPhone() {
     el.innerHTML = `<h3>🚗 Ride App</h3><p class="muted">Faster than a trotro, but pricier.${late ? ' Late-night surge pricing!' : ''}</p>${RIDE_DEST.map(([n, id]) => { const q = rideQuote(id); return `<button class="ride" onclick="bookRide('${id}', '${n.replace(/'/g, "\\'")}')"><span>${n}</span><b>${U.fmtMoney(q.price * (late ? 1.5 : 1))}</b><small>${q.mins} min</small></button>`; }).join('')}`;
   } else if (phoneTab === 'settings') {
     el.innerHTML = `<h3>⚙️ Settings</h3>
+      ${typeof paceSettingsHTML === 'function' ? paceSettingsHTML() : ''}
       <button class="big" onclick="saveGame();toast('💾 Saved','good')">💾 Save game</button>
       <button class="big" onclick="if(confirm('Load your last save?')){loadGame();closePhone();}">📂 Load last save</button>
       <button class="big" onclick="closePhone();$('help').classList.add('show');openModal();">❓ Controls & help</button>
@@ -1865,6 +1882,7 @@ function loadGame() {
   const d = JSON.parse(raw);
   Object.assign(G, { time: d.time, name: d.name, gender: d.gender, major: d.major, track: d.track, look: d.look, stats: d.stats, know: d.know, courses: d.courses, classLog: d.classLog, seenQ: d.seenQ, exams: d.exams, counters: d.counters, story: d.story, flags: d.flags, inventory: d.inventory, messages: d.messages, unread: d.unread, hall: d.hall, startup: d.startup, lastDay: d.lastDay, classChecked: d.classChecked });
   G.player.x = d.player.x; G.player.y = d.player.y; G.player.dir = d.player.dir;
+  G.flags = G.flags || {}; setPace(G.flags.pace);
   COMP = companions(G.gender);
   return true;
 }
@@ -2111,8 +2129,8 @@ function frame(now) {
   if (G.mode === 'play') {
     if (!G.modal && !G.busy) {
       updatePlayer(dt);
-      G.time += dt * 1.0;
-      tickNeeds(dt * 1.0);
+      G.time += dt * TIME_SCALE;
+      tickNeeds(dt * TIME_SCALE);
       dailyCheck(); checkClasses(); classReminders();
       needsCheck(dt);
       storyAuto();
