@@ -76,7 +76,7 @@ function buildLibrary(pl) {
   const n = 4 + Math.floor(r() * 6);
   for (let i = 0; i < n; i++) { const k = Math.floor(r() * seats.length), [x, y, d] = seats.splice(k, 1)[0]; room.people.push(person(x, y, randLook(r, 'student'), d, { seated: true, pool: 'studier', laptop: r() < 0.6 })); }
   room.furn.push({ t: 'plant', x: 860, y: 560, w: 20, h: 10 }, { t: 'plant', x: 40, y: 560, w: 20, h: 10 });
-  room.spots.push({ x: 450, y: 196, label: 'Front desk', main: true });
+  room.spots.push({ x: 450, y: 196, label: 'Front desk: study, readings and books', main: true });
   return room;
 }
 function buildHive(pl) {
@@ -154,6 +154,48 @@ function buildHallRoom(pl) {
 }
 
 // ------------------------------------------------------------ ENTER / EXIT
+// where should the player go in this room? { s: spot, text, strong }
+function roomGuide(room) {
+  const s = room.spots.find((q) => q.main); if (!s) return null;
+  const story = storyTargetIs(room.pl.id);
+  if (room.kind === 'class') {
+    if (/Your seat|exam seat/.test(s.label)) return { s, text: '🪑 Your seat', strong: true };
+    if (/Wait for/.test(s.label)) return { s, text: '🪑 Sit here and wait', strong: true };
+    return story ? { s, text: '🪑 Take a seat', strong: true } : { s, text: '🪑 Seat', strong: false };
+  }
+  if (room.kind === 'cafe') return { s, text: '🍽️ Order here', strong: true };
+  if (room.kind === 'hive') return /^The Hive/.test(s.label) ? { s, text: 'Seats', strong: story } : { s, text: '🎟️ Sit here', strong: true };
+  if (room.kind === 'library') return { s, text: '📚 Study & borrow here', strong: true };
+  if (room.kind === 'hall') return { s, text: '🛏️ Your bed', strong: story };
+  return story ? { s, text: '★ Go here', strong: true } : null;
+}
+function drawRoomGuide(gd, lx, ly, t) {
+  const { s, text, strong } = gd, bob = Math.sin(t * 4) * 4, pulse = (t * 1.2) % 1;
+  const near = U.dist(lx, ly, s.x, s.y) < 48;
+  ctx.save();
+  // glowing floor ring
+  ctx.fillStyle = strong ? 'rgba(255,212,0,0.30)' : 'rgba(255,255,255,0.16)';
+  ctx.beginPath(); ctx.ellipse(s.x, s.y, 24, 9, 0, 0, 7); ctx.fill();
+  if (strong) { ctx.strokeStyle = `rgba(255,212,0,${0.9 - pulse * 0.9})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(s.x, s.y, 16 + pulse * 22, 6 + pulse * 8, 0, 0, 7); ctx.stroke(); }
+  if (!strong && !near) { ctx.restore(); return; }
+  // bobbing arrow pointing down at the spot
+  ctx.fillStyle = strong ? '#ffd400' : '#fff'; ctx.strokeStyle = '#7a1f2b'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(s.x, s.y - 40 + bob); ctx.lineTo(s.x - 11, s.y - 58 + bob); ctx.lineTo(s.x + 11, s.y - 58 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // label pill
+  ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(text).width + 12, ty = s.y - 70 + bob;
+  ctx.fillStyle = 'rgba(90,21,32,0.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s.x - tw / 2, ty - 8, tw, 16, 8) : ctx.rect(s.x - tw / 2, ty - 8, tw, 16); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(text, s.x, ty + 0.5);
+  // arrow beside the player pointing to the spot when it is not close
+  const d = U.dist(lx, ly, s.x, s.y);
+  if (strong && d > 70) {
+    const a = Math.atan2(s.y - ly, s.x - lx), r = 30, ax = lx + Math.cos(a) * r, ay = ly - 14 + Math.sin(a) * r;
+    ctx.translate(ax, ay); ctx.rotate(a); ctx.scale(1.6, 1.6); ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.75 + Math.sin(t * 6) * 0.25;
+    ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-2, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
 async function enterInterior(pl) {
   const room = buildRoom(pl);
   room.ret = { x: G.player.x, y: G.player.y, dir: G.player.dir };
@@ -163,6 +205,8 @@ async function enterInterior(pl) {
   G.player.x = ROOM_OFF.x + room.w / 2; G.player.y = ROOM_OFF.y + room.h - 30; G.player.dir = 3;
   if (window.FX) FX.snapCamera();
   banner(room.title, room.sub);
+  const gd = roomGuide(room);
+  if (gd && gd.strong) setTimeout(() => { if (G.inside === room) toast(`Follow the yellow arrow to <b>${gd.text.replace(/^\S+\s/, '')}</b>, then press E there.`, 'obj'); }, 900);
 }
 async function exitInterior(quick) {
   const room = G.inside;
@@ -349,11 +393,31 @@ render = function (dt) {
   list.sort((a, b) => (a.flat ? -1e9 : a.y) - (b.flat ? -1e9 : b.y));
   for (const d of list) d.f();
   // story star over the main spot
-  if (storyTargetIs(room.pl.id)) { const s = room.spots.find((q) => q.main); const bob = Math.sin(t * 4) * 4; ctx.fillStyle = 'rgba(255,212,0,0.28)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 24, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd400'; ctx.strokeStyle = '#7a1f2b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s.x, s.y - 40 + bob); ctx.lineTo(s.x - 11, s.y - 58 + bob); ctx.lineTo(s.x + 11, s.y - 58 + bob); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  // guide marker over where to go (your seat, the counter, the event seats…) plus an arrow beside you
+  const gd = roomGuide(room);
+  if (gd) drawRoomGuide(gd, lx, ly, t);
   // ceiling fans (slow spinning blades with soft shadow)
   for (let k = 0; k < Math.max(1, Math.floor(room.w / 420)); k++) drawFan((room.w / (Math.max(1, Math.floor(room.w / 420)) + 1)) * (k + 1), WALL_H + (room.h - WALL_H) * 0.45, t * 6 + k);
   if (G.speaker && G.speaker.ent) { const e = G.speaker.ent; drawSpeakerTag({ x: e.x - ROOM_OFF.x, y: e.y - ROOM_OFF.y }, G.speaker.name, t); }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // when the place to go is off-screen, a labelled pointer at the screen edge shows the way
+  if (gd && gd.strong) {
+    const sx = VW / 2 + (gd.s.x - cx) * z, sy = VH / 2 + (gd.s.y - 40 - cy) * z, m = 70;
+    if (sx < m || sx > VW - m || sy < 140 || sy > VH - m) {
+      const px = U.clamp(sx, m + 40, VW - m - 40), py = U.clamp(sy, 165, VH - m - 40); // stay below the pop-ups at the top
+      const a = Math.atan2(sy - py, sx - px), pulse = 0.8 + Math.sin(t * 5) * 0.2;
+      ctx.save(); ctx.translate(px, py);
+      ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(gd.text).width + 20;
+      ctx.fillStyle = 'rgba(90,21,32,0.93)'; ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-tw / 2, -13, tw, 26, 13) : ctx.rect(-tw / 2, -13, tw, 26); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillText(gd.text, 0, 1);
+      ctx.rotate(a); ctx.translate(Math.max(tw / 2, 13) * Math.abs(Math.cos(a)) + 13 * Math.abs(Math.sin(a)) + 10, 0); ctx.scale(pulse * 1.3, pulse * 1.3);
+      ctx.fillStyle = '#ffd400'; ctx.strokeStyle = '#7a1f2b'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-5, -8); ctx.lineTo(-5, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
   // warm indoor light at night, cool daylight by day
   const h = hourNow(), night = h < 6 || h > 18.6;
   ctx.fillStyle = night ? 'rgba(255,190,110,0.07)' : 'rgba(255,255,255,0.02)'; ctx.fillRect(0, 0, VW, VH);
