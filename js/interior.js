@@ -167,7 +167,31 @@ function roomGuide(room) {
   if (room.kind === 'hive') return /^The Hive/.test(s.label) ? { s, text: 'Seats', strong: story } : { s, text: '🎟️ Sit here', strong: true };
   if (room.kind === 'library') return { s, text: '📚 Study & borrow here', strong: true };
   if (room.kind === 'hall') return { s, text: '🛏️ Your bed', strong: story };
-  return story ? { s, text: '★ Go here', strong: true } : null;
+  if (room.kind === 'gym') {
+    const open = hourNow() >= 6 && hourNow() < 21;
+    const sp = G.flags.sports, club = sp && sp.clubs && sp.clubs.tabletennis && typeof currentSession === 'function' && currentSession('tabletennis');
+    if (club && open) return { s, text: '🏓 Club practice: front desk', strong: true };
+    return { s, text: open ? '🏋️ Front desk' : '🔒 Closed (opens 06:00)', strong: story && open };
+  }
+  // any other room: mark its main spot softly (strongly when it is the story goal)
+  return { s, text: '★ ' + s.label.split(':')[0], strong: story };
+}
+// the other things you can use in a room (treadmill, yoga mat, notice board, desk…): a faint ring,
+// and a small label when you are close. In the gym every station is always labelled.
+function drawRoomSpots(room, lx, ly) {
+  ctx.save();
+  ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const sp of room.spots) {
+    if (sp.main) continue;
+    const d = U.dist(lx, ly, sp.x, sp.y);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(sp.x, sp.y, 16, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+    if (room.kind !== 'gym' && d > 120) continue;
+    const text = sp.label.split(':')[0].replace(/\s*\(.*\)$/, ''), tw = ctx.measureText(text).width + 10, ty = sp.y - 16;
+    ctx.fillStyle = 'rgba(20,14,10,0.72)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sp.x - tw / 2, ty - 7, tw, 14, 7) : ctx.rect(sp.x - tw / 2, ty - 7, tw, 14); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(text, sp.x, ty + 0.5);
+  }
+  ctx.restore();
 }
 function drawRoomGuide(gd, lx, ly, t) {
   const { s, text, strong } = gd, bob = Math.sin(t * 4) * 4, pulse = (t * 1.2) % 1;
@@ -395,6 +419,7 @@ render = function (dt) {
   // story star over the main spot
   // guide marker over where to go (your seat, the counter, the event seats…) plus an arrow beside you
   const gd = roomGuide(room);
+  drawRoomSpots(room, lx, ly);
   if (gd) drawRoomGuide(gd, lx, ly, t);
   // ceiling fans (slow spinning blades with soft shadow)
   for (let k = 0; k < Math.max(1, Math.floor(room.w / 420)); k++) drawFan((room.w / (Math.max(1, Math.floor(room.w / 420)) + 1)) * (k + 1), WALL_H + (room.h - WALL_H) * 0.45, t * 6 + k);
@@ -403,7 +428,7 @@ render = function (dt) {
   // when the place to go is off-screen, a labelled pointer at the screen edge shows the way
   if (gd && gd.strong) {
     const sx = VW / 2 + (gd.s.x - cx) * z, sy = VH / 2 + (gd.s.y - 40 - cy) * z, m = 70;
-    if (sx < m || sx > VW - m || sy < 140 || sy > VH - m) {
+    if (sx < 10 || sx > VW - 10 || sy < 60 || sy > VH - 20) { // only when the marker really is out of view
       const px = U.clamp(sx, m + 40, VW - m - 40), py = U.clamp(sy, 165, VH - m - 40); // stay below the pop-ups at the top
       const a = Math.atan2(sy - py, sx - px), pulse = 0.8 + Math.sin(t * 5) * 0.2;
       ctx.save(); ctx.translate(px, py);
