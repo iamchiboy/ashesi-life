@@ -7,7 +7,7 @@
 // they drive away, and a volunteer checks you in and sends you to the Porters' Lodge.
 // "Skip intro" jumps straight to the end of the scene.
 
-const ARR = { skip: false, car: null };
+const ARR = { skip: false, car: null, active: false };
 // the drop-off bay and the check-in desk (world coordinates)
 const ARR_BAY = { x: CX(487), y: CY(912) };
 const ARR_DESK = { x: CX(541), y: CY(916) };
@@ -67,6 +67,14 @@ async function drive(car, pts, speed, o = {}) {
   }
 }
 function arrActor(key, look, x, y, o = {}) { const a = Object.assign({ key, look, x, y, tx: x, ty: y, dir: 0, walk: 0, ttl: 9999, leaving: false, arrival: true }, o); ACTORS.push(a); return a; }
+// During the scene, dialogue never conjures up a second Mum, Dad or volunteer: it uses the person already
+// standing there, or nobody (Dad talks to the officer from the driver's seat).
+const _arr_bringActor = bringActor;
+bringActor = function (k, p) {
+  if (!ARR.active || typeof k === 'string') return _arr_bringActor(k, p); // cast members such as the gate officer
+  const a = p && ACTORS.find((x) => x.arrival && x.who === p.name);
+  if (a) { G.speaker = { ent: a, name: p.name }; a.faceX = G.player.x; a.faceY = G.player.y; }
+};
 function setupMoveInDay() {
   // banner over the car park, the check-in desk, volunteers, and other families unloading
   W.decor.push({ kind: 'banner', x: CX(500), y: CY(894) - 6, text: 'WELCOME TO ASHESI UNIVERSITY · CLASS OF 2030', temp: true });
@@ -74,7 +82,7 @@ function setupMoveInDay() {
   W.decor.push({ kind: 'luggage', x: CX(470), y: CY(924), n: 3, bucket: true, temp: true });
   W.decor.push({ kind: 'luggage', x: CX(512), y: CY(925), n: 2, c: 1, temp: true });
   const r = U.rng(2030);
-  arrActor('vol1', volunteer.look, ARR_DESK.x - 12, ARR_DESK.y - 22, { faceX: ARR_DESK.x - 12, faceY: ARR_DESK.y + 40 });
+  arrActor('vol1', volunteer.look, ARR_DESK.x - 12, ARR_DESK.y - 22, { who: volunteer.name, faceX: ARR_DESK.x - 12, faceY: ARR_DESK.y + 40 });
   const v2 = randLook(r, 'student'); v2.top = '#7a1f2b'; v2.lanyard = true;
   arrActor('vol2', v2, ARR_DESK.x + 14, ARR_DESK.y - 22, { faceX: ARR_DESK.x + 14, faceY: ARR_DESK.y + 40 });
   // other freshers and parents
@@ -94,7 +102,7 @@ const ARR_CAMPUS = () => cp([[0, 601], [40, 603], [150, 640], [178, 700], [192, 
 
 // ------------------------------------------------------------ the scene
 async function arrivalScene() {
-  G.busy = true; G.hidePlayer = true; ARR.skip = false; document.body.classList.add('cutscene');
+  G.busy = true; G.hidePlayer = true; ARR.skip = false; ARR.active = true; document.body.classList.add('cutscene');
   const P = parentLooks();
   const btn = document.createElement('button');
   btn.id = 'skipIntro'; btn.textContent = 'Skip intro ⏭';
@@ -137,8 +145,8 @@ async function arrivalScene() {
     setupMoveInDay();
     await arrWait(500);
     // 5. step out
-    const dad = arrActor('dad', P.dad.look, ARR_BAY.x - 18, ARR_BAY.y - 4, { faceX: ARR_BAY.x + 22, faceY: ARR_BAY.y + 20 });
-    const mum = arrActor('mum', P.mum.look, ARR_BAY.x + 18, ARR_BAY.y - 6, { faceX: ARR_BAY.x + 22, faceY: ARR_BAY.y + 20 });
+    const dad = arrActor('dad', P.dad.look, ARR_BAY.x - 18, ARR_BAY.y - 4, { who: P.dad.name, faceX: ARR_BAY.x + 22, faceY: ARR_BAY.y + 20 });
+    const mum = arrActor('mum', P.mum.look, ARR_BAY.x + 18, ARR_BAY.y - 6, { who: P.mum.name, faceX: ARR_BAY.x + 22, faceY: ARR_BAY.y + 20 });
     parents = [dad, mum];
     setPlayerPos(ARR_BAY.x + 24, ARR_BAY.y + 24); G.hidePlayer = false; document.body.classList.remove('cutscene'); G.player.dir = 3;
     dad.tx = ARR_BAY.x + 2; dad.ty = ARR_BAY.y + 34; mum.tx = ARR_BAY.x + 44; mum.ty = ARR_BAY.y + 30;
@@ -176,6 +184,7 @@ async function arrivalScene() {
   } catch (e) {
     if (e.message !== 'skip') console.error(e);
   } finally {
+    ARR.active = false;
     clearInterval(skipper); window.removeEventListener('keydown', onKey); btn.remove();
     if (ARR.skip) {
       // skipped: tidy up and drop the player at the car park, checked in
