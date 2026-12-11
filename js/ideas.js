@@ -31,19 +31,24 @@ function ideasNow() {
   if (S.stress > 65) {
     const co = G.flags.coach;
     if (co && co.mh > 0 && co.oneToOne !== dayOf() && !weekend && h >= 9 && h < 16) add(84, '🌿 Stress is high. Book a one-on-one with Mr. Larbi at Natembea', 'S1');
-    else { const gym = Math.floor(h) % 2 === 0; add(78, gym ? '🏋️ Stress is high. A workout at the Sports Centre helps' : '🎲 Stress is high. Unwind with friends at Bliss Lounge', gym ? 'S2' : 'R3'); }
+    else { const gym = dayOf() % 2 === 0; add(78, gym ? '🏋️ Stress is high. A workout at the Sports Centre helps' : '🎲 Stress is high. Unwind with friends at Bliss Lounge', gym ? 'S2' : 'R3'); }
   }
   // academics
   const w = G.flags.work;
   if (w) {
     const due = w.tasks.filter((t) => (t.type === 'asg' || (t.type === 'group' && t.prog < t.hours)) && t.due - G.time < 48 * 60).sort((a, b) => a.due - b.due)[0];
-    if (due) { const where = ideaOpen('A2') ? 'A2' : G.hall; add(due.due - G.time < 18 * 60 ? 87 : 72, `📝 ${due.title} is due ${dueStr(due.due)}. Work on it at the ${where === 'A2' ? 'library' : 'desk in your room'}`, where); }
+    if (due) {
+      const where = ideaOpen('A2') ? 'A2' : G.hall, spot = where === 'A2' ? 'library' : 'desk in your room';
+      if (due.due < G.time) add(89, `📝 ${due.title} is overdue. Submit by ${dueStr(due.due + 24 * 60)} for 70% credit, at the ${spot}`, where);
+      else add(due.due - G.time < 18 * 60 ? 87 : 72, `📝 ${due.title} is due ${dayOf(due.due) === dayOf() ? 'today at ' + clockStr(due.due) : dueStr(due.due)}. Work on it at the ${spot}`, where);
+    }
   }
   if (G.story.i === 16 || G.story.i === 24) add(76, `📖 ${G.story.i === 16 ? 'Midsems' : 'Finals'} are coming. Revise at the library or an empty classroom`, ideaOpen('A2') ? 'A2' : G.hall);
   // events, clubs and coaching
   if (typeof nextPassport === 'function' && ppFirstYear() && ppCount() < PASSPORT_REQUIRED) {
     const e = nextPassport();
-    if (e && e.start - G.time < 3 * 1440) add(66, `🎟️ Passport Event ${dayOf(e.start) === dayOf() ? 'today' : DAYS[weekday(e.start)]} ${clockStr(e.start)} in the Hive (${ppCount()}/${PASSPORT_REQUIRED} this year)`, 'R1');
+    if (e && e.start <= G.time) add(80, `🎟️ A Passport Event is on now in the Hive, until ${clockStr(e.end)} (${ppCount()}/${PASSPORT_REQUIRED} this year)`, 'R1');
+    else if (e && e.start - G.time < 3 * 1440) add(66, `🎟️ Passport Event ${dayOf(e.start) === dayOf() ? 'today' : DAYS[weekday(e.start)]} at ${clockStr(e.start)} in the Hive (${ppCount()}/${PASSPORT_REQUIRED} this year)`, 'R1');
   }
   const sp = G.flags.sports;
   if (sp && typeof nextSession === 'function') for (const k of Object.keys(sp.clubs)) {
@@ -51,13 +56,13 @@ function ideasNow() {
     if (s && dayOf(s.from) === dayOf() && s.from > G.time) add(68, `${SPORT_CLUBS[k].icon} ${s.match ? 'League match' : `${SPORT_CLUBS[k].short} practice`} today at ${clockStr(s.from)}`, SPORT_CLUBS[k].venue);
   }
   if (G.story.i >= 6 && (!sp || !Object.keys(sp.clubs).length) && h >= 15 && h < 19) add(45, '⚽ Free afternoon? Join a sports club at the Sports Centre', 'S2');
-  if (wd === 0 && h >= 7 && h < 10.5) add(74, '⛪ Sunday service at the Hive (KCF), from 08:00', 'R1');
+  if (wd === 0 && h >= 7 && h < 10.5) add(74, h < 8 ? '⛪ Sunday service at the Hive (KCF) starts at 08:00' : '⛪ Sunday service (KCF) is on now at the Hive', 'R1');
   // money
   if (G.flags.job && S.money < 150 && ideaOpen('A2') && h >= 8 && h < 20) add(64, '💼 Money is low. Take a work-study shift at the library desk', 'A2');
   else if (S.money < 80 && !G.flags.aid && !weekend && h >= 8 && h < 16) add(55, '💰 Money is tight. Ask Finance about financial aid in Radichel Hall', 'A1');
   // time of day
   if (weekend && h >= 8 && h < 15 && G.story.i >= 8) { const accra = dayOf() % 2 === 0; add(50, accra ? '🚌 Weekend! Take a trotro to Accra from the Ashesi gate' : '🥭 Weekend! Walk down to Berekuso Market for fresh fruit', accra ? 'st_ashesi' : 'bmarket'); }
-  if (!weekend && h >= 17 && h < 22) add(40, h < 20 ? '🎭 Clubs and societies meet in Jackson Hall from 17:00' : '🎲 Unwind at Bliss Lounge: games, snacks and friends', h < 20 ? 'A4' : 'R3');
+  if (!weekend && h >= 17 && h < 22) add(40, h < 20 ? '🎭 Clubs and societies are meeting in Jackson Hall now' : '🎲 Unwind at Bliss Lounge: games, snacks and friends', h < 20 ? 'A4' : 'R3');
   if (h >= 17.5 && h < 19 && !weekend) add(35, '🌅 Watch the sunset over the hills at Founders Plaza', 'O2');
   // always something
   if (ideaOpen('A2')) add(20, '📖 Revise a course at the Warren Library: quizzes get easier', 'A2');
@@ -66,7 +71,7 @@ function ideasNow() {
 }
 
 function ideasVisible() {
-  if (G.mode !== 'play' || G.story.i < 5 || (G.inside && G.inside.kind === 'class')) return false;
+  if (G.flags.noIdeas || G.mode !== 'play' || G.story.i < 5 || (G.inside && G.inside.kind === 'class')) return false;
   for (const c of classesOn(dayOf())) if (!G.classLog[c.key] && c.start - G.time <= IDEA_HIDE_BEFORE && c.start - G.time > -LATE_LIMIT) return false;
   const e = typeof passportNow === 'function' && passportNow();
   if (e && e.start - G.time <= IDEA_HIDE_BEFORE) return false;
@@ -82,20 +87,47 @@ function ideasVisible() {
   document.head.appendChild(st);
   $('objective').insertAdjacentHTML('beforeend', '<div id="idea"><span id="ideaText"></span><button id="ideaGo">Go</button><button id="ideaNext" title="Another idea">›</button></div>');
 })();
-let ideaList = [], ideaIdx = 0, ideaKey = '', ideaShown = '';
+// The suggestion on screen stays put while it still makes sense: it changes only when you press ›,
+// when it no longer applies (time passed, need met), or after you have done it. "Go" always
+// points at the suggestion you are reading.
+let ideaList = [], ideaCur = null, ideaShown = '', ideaHere = null;
+const ideaId = (it) => (it.code || '') + '|' + Array.from(it.text)[0];
+function ideaPlace(it) { return it && it.code ? W.codeToPlace(it.code) : null; }
+// the building you are in (inside), or the place you are standing next to (outside)
+function ideaAt(it) {
+  const p = ideaPlace(it); if (!p) return false;
+  if (G.inside) return !!ideaHere && (ideaHere === p || ideaHere.id === p.id);
+  return U.dist(G.player.x, G.player.y, p.x, p.y) <= 140;
+}
+if (typeof enterInterior === 'function') { const _id_ei = enterInterior; enterInterior = async function (pl) { ideaHere = pl; return _id_ei.apply(this, arguments); }; }
 function ideaRender() {
   const box = $('idea');
   if (!ideasVisible()) { if (box.classList.contains('show')) box.classList.remove('show'); return; }
-  ideaList = ideasNow().filter((it) => { const p = it.code && W.codeToPlace(it.code); return !p || G.inside || U.dist(G.player.x, G.player.y, p.x, p.y) > 140; }).slice(0, 4);
-  if (!ideaList.length) { box.classList.remove('show'); return; }
-  const key = ideaList.map((i) => i.text).join('|');
-  if (key !== ideaKey) { ideaKey = key; ideaIdx = 0; }
-  const it = ideaList[ideaIdx % ideaList.length];
-  const txt = `💡 ${it.text}`;
+  const fresh = ideasNow();
+  const cur = ideaCur && fresh.find((it) => ideaId(it) === ideaId(ideaCur)); // same suggestion, with up-to-date wording
+  // other suggestions never send you to the place you are already at
+  ideaList = fresh.filter((it) => (cur && ideaId(it) === ideaId(cur)) || !ideaAt(it)).slice(0, 4);
+  if (cur && !ideaList.includes(cur)) ideaList.unshift(cur);
+  ideaCur = cur || ideaList[0] || null;
+  if (!ideaCur) { box.classList.remove('show'); ideaShown = ''; return; }
+  const here = ideaAt(ideaCur);
+  const txt = here ? `✓ You're here. ${ideaCur.text.replace(/^\S+\s/, '')}` : `💡 ${ideaCur.text}`;
   if (txt !== ideaShown) { ideaShown = txt; $('ideaText').textContent = txt; }
+  $('ideaGo').style.display = here || !ideaCur.code ? 'none' : '';
   $('ideaNext').style.display = ideaList.length > 1 ? '' : 'none';
   if (!box.classList.contains('show')) box.classList.add('show');
 }
-$('ideaGo').onclick = (e) => { e.stopPropagation(); const it = ideaList[ideaIdx % ideaList.length]; if (it && it.code) setWaypointCode(it.code); };
-$('ideaNext').onclick = (e) => { e.stopPropagation(); ideaIdx++; ideaShown = ''; ideaRender(); };
+$('ideaGo').onclick = (e) => { e.stopPropagation(); if (ideaCur && ideaCur.code) setWaypointCode(ideaCur.code); };
+$('ideaNext').onclick = (e) => {
+  e.stopPropagation();
+  const i = ideaList.findIndex((it) => ideaCur && ideaId(it) === ideaId(ideaCur));
+  ideaCur = ideaList[(i + 1) % ideaList.length] || null; ideaShown = ''; ideaRender();
+};
+// Settings: suggestions on/off
+function ideasSettingsHTML() {
+  return `<div class="seg" style="margin:10px 0 2px"><b style="display:block;margin-bottom:6px">💡 Suggestions under your goal</b>
+    <button class="${G.flags.noIdeas ? '' : 'on'}" onclick="setIdeas(true)">On</button><button class="${G.flags.noIdeas ? 'on' : ''}" onclick="setIdeas(false)">Off</button></div>
+    <p class="muted" style="margin-top:0">Ideas for what to do in your free time. Your story goal always shows.</p>`;
+}
+function setIdeas(on) { G.flags.noIdeas = !on; saveGame(true); ideaShown = ''; ideaRender(); renderPhone(); toast(on ? '💡 Suggestions on' : '💡 Suggestions off', 'good'); }
 setInterval(() => { try { ideaRender(); } catch (err) { /* never let a suggestion break the game */ } }, 1500);

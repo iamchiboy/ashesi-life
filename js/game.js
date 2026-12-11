@@ -1707,6 +1707,7 @@ function renderPhone() {
   } else if (phoneTab === 'settings') {
     el.innerHTML = `<h3>⚙️ Settings</h3>
       ${typeof paceSettingsHTML === 'function' ? paceSettingsHTML() : ''}
+      ${typeof ideasSettingsHTML === 'function' ? ideasSettingsHTML() : ''}
       <button class="big" onclick="saveGame();toast('💾 Saved','good')">💾 Save game</button>
       <button class="big" onclick="if(confirm('Load your last save?')){loadGame();closePhone();}">📂 Load last save</button>
       <button class="big" onclick="closePhone();$('help').classList.add('show');openModal();">❓ Controls & help</button>
