@@ -1119,6 +1119,7 @@ async function placeMenu(pl) {
     }
     case 'health':
       add(pl.id === 'S1' ? 'See the nurse (free for students)' : 'See the nurse', async () => { if (pl.id !== 'S1' && !spend(10, 'the consultation')) return; await say(pl.id === 'S1' ? 'nurse' : null, 'Drink water, eat properly, and sleep at least 7 hours. Here is some ORS.'); await rest('', 60, { energy: 20, stress: -8 }, '🩺 Check-up…'); }, { right: pl.id === 'S1' ? 'Free' : 'GH₵ 10' });
+      if (pl.id === 'S1' && typeof examNoteMenu === 'function') examNoteMenu(add);
       if (pl.id === 'S1') add('Counselling session (1h)', async () => { await say(null, 'You talk about home, school and everything in between. It helps more than you expected.'); await rest('', 60, { stress: -40 }, '💬 Talking it through…'); });
       break;
     case 'sports':
