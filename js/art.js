@@ -312,7 +312,7 @@ function renderAshesiBuilding(b) {
   g.fillStyle = '#5a3a22'; g.fillRect(dx, y + h - 19, 18, 19);
   g.fillStyle = '#7a5232'; g.fillRect(dx + 1, y + h - 18, 7, 17); g.fillRect(dx + 10, y + h - 18, 7, 17);
   // roof (deep overhangs, terracotta / brown)
-  const roofC = hostel ? '#5c3a2b' : b.code === 'A7' || b.code === 'A10' ? '#4f4540' : '#61392b';
+  const roofC = hostel ? '#5c3a2b' : b.code === 'A7' || b.code === 'A10' || b.code === 'A11' ? '#4f4540' : '#61392b';
   const ry = y - 4, rh = h - wh + 8, rx = x - 5, rw2 = w + 10;
   g.fillStyle = U.shade(roofC, -0.35); g.fillRect(rx, ry + rh - 4, rw2, 6);
   const horiz = rw2 >= rh;

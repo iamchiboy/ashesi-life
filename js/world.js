@@ -124,6 +124,16 @@ cb('A7', 'King Engineering Building', 370, 582, 32, 44, 'ashesi', { wallH: 44, n
 B.A8 = cb('A8', 'Nutor Hall', 428, 622, 48, 42, 'ashesi', { wallH: 38, accent: '#7a1f2b', desc: 'Nutor Hall is an academic hall that supports classes and instruction.' });
 B.A9 = cb('A9', 'Fabrication Lab (Fab Lab)', 240, 425, 46, 50, 'ashesi', { wallH: 34, accent: '#d35400', desc: 'The Fabrication Lab is a hands-on space with 3D printers and laser cutters for practical coursework and projects.' });
 B.A10 = cb('A10', 'Engineering Workshop', 300, 312, 50, 32, 'ashesi', { wallH: 30, accent: '#44546a', desc: 'The Engineering Workshop is a hands-on space with tools and machines for practical engineering coursework and projects.' });
+// STEM Building: Ashesi's newest academic block, right behind the King Engineering Building. Two storeys of
+// classrooms in four wings around an open central courtyard; the entrance is the gap in the south wing.
+const STEM_DESC = "The STEM Building is Ashesi's newest academic building: two storeys of classrooms for science, technology, engineering and maths, built as a square around an open central courtyard, right behind the King Engineering Building.";
+B.A11 = cb('A11', 'STEM Building', 335, 430, 90, 20, 'ashesi', { wallH: 40, accent: '#44546a', desc: STEM_DESC });
+cb('A11', 'STEM Building', 335, 450, 20, 50, 'ashesi', { wallH: 40, nolabel: true, accent: '#44546a' });
+cb('A11', 'STEM Building', 405, 450, 20, 50, 'ashesi', { wallH: 40, nolabel: true, accent: '#44546a' });
+cb('A11', 'STEM Building', 335, 500, 35, 20, 'ashesi', { wallH: 40, nolabel: true, accent: '#44546a' });
+cb('A11', 'STEM Building', 390, 500, 35, 20, 'ashesi', { wallH: 40, nolabel: true, accent: '#44546a' });
+addArea({ kind: 'courtyard', code: 'A11', name: 'STEM Courtyard', x: CX(355), y: CY(450), w: 50 * 3, h: 50 * 3 });
+addRoad(cp([[276, 526], [380, 526], [380, 512]]), 22, 'path');
 B.R1 = cb('R1', 'The Hive', 492, 603, 92, 70, 'ashesi', { wallH: 40, accent: '#e8932c', desc: 'The Hive Banquet Hall hosts meetings, fireside chats, talks and events, and church services on Sunday mornings (such as KCF).' });
 // the two campus cafeterias, privately run, side by side next to the Hive
 B.R4 = cb('R4', 'Akorno', 594, 630, 36, 36, 'ashesi', { wallH: 30, accent: '#c0392b', desc: 'Akorno is one of the two campus cafeterias: local Ghanaian dishes like jollof, waakye and banku.' });
@@ -188,6 +198,7 @@ P.king = placeAtBuilding(W.buildings.find((b) => b.code === 'A7' && b.nolabel), 
 P.nutor = placeAtBuilding(B.A8, 'A8', 'class');
 P.fablab = placeAtBuilding(B.A9, 'A9', 'fablab');
 P.workshop = placeAtBuilding(B.A10, 'A10', 'workshop');
+P.stem = addPlace({ id: 'A11', name: 'STEM Building', code: 'A11', x: CX(380), y: CY(520) + 14, type: 'class', b: B.A11 });
 P.hive = placeAtBuilding(B.R1, 'R1', 'events');
 P.akorno = placeAtBuilding(B.R4, 'R4', 'food', { menu: 'akorno' });
 P.hallmark = placeAtBuilding(B.R5, 'R5', 'food', { menu: 'hallmark' });
@@ -514,7 +525,7 @@ W.B = B; W.P = P; W.CIRCLE = CIRCLE;
 
 // Legend of Ashesi buildings (matches the official campus map)
 W.LEGEND = [
-  ['Academic & Administrative', '#f6d7b0', [['A1', 'Radichel Hall'], ['A2', 'Warren Library'], ['A3', 'Apt Hall'], ['A4', 'Jackson Hall'], ['A5', 'Databank Foundation Hall'], ['A6', 'Ashesi Bookshop'], ['A7', 'King Engineering Building'], ['A8', 'Nutor Hall'], ['A9', 'Fabrication Lab (Fab Lab)'], ['A10', 'Engineering Workshop']]],
+  ['Academic & Administrative', '#f6d7b0', [['A1', 'Radichel Hall'], ['A2', 'Warren Library'], ['A3', 'Apt Hall'], ['A4', 'Jackson Hall'], ['A5', 'Databank Foundation Hall'], ['A6', 'Ashesi Bookshop'], ['A7', 'King Engineering Building'], ['A8', 'Nutor Hall'], ['A9', 'Fabrication Lab (Fab Lab)'], ['A10', 'Engineering Workshop'], ['A11', 'STEM Building']]],
   ['Dining & events', '#f3a63b', [['R4', 'Akorno (cafeteria)'], ['R5', 'Hallmark Café (cafeteria)'], ['R1', 'The Hive (banquet hall)'], ['R2', 'The Grill'], ['R3', 'Bliss Lounge']]],
   ['Health & Sports', '#1f6fb5', [['S1', 'Natembea Health Centre'], ['S2', 'Sports Centre'], ['S3', 'Basketball / Volleyball Courts'], ['S4', 'Isolation Wards']]],
   ['Courtyards, Plazas & Lobbies', '#12a39a', [['O1', 'Archer Cornfield Courtyard'], ['O2', 'Founders Plaza'], ['O3', 'Collins Courtyard'], ['04', "Porters' Lodge (Student Dorms)"], ['O5', 'Thacher Arboretum']]],
