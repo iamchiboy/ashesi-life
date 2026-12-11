@@ -112,7 +112,7 @@ CAMPUS_ROADS.forEach((r) => addRoad(cp(r.pts), r.w * 3, 'campus', r.name));
 
 // ---------------------------------------------------------------- ASHESI BUILDINGS (codes as on the official map)
 const B = {};
-B.A1 = cb('A1', 'Radichel Hall', 210, 672, 50, 90, 'ashesi', { wallH: 40, accent: '#7a1f2b', desc: 'Radichel Hall houses classrooms and lecture rooms (such as Radichel Hall 209) alongside the administrative offices: the Registry, Finance and Student Life.' });
+B.A1 = cb('A1', 'Radichel Hall', 210, 672, 50, 90, 'ashesi', { wallH: 40, accent: '#7a1f2b', desc: 'Radichel Hall houses the administrative offices: the Registry, Finance and the Office of Student Life.' });
 cb('A1', 'Radichel Hall', 260, 727, 40, 35, 'ashesi', { wallH: 40, nolabel: true, accent: '#7a1f2b' });
 B.A2 = cb('A2', 'Warren Library', 255, 628, 43, 38, 'ashesi', { wallH: 42, accent: '#3b5b7a', desc: 'The Warren Library is the main campus library for study and research: books, journals, quiet study rooms and group spaces.' });
 B.A3 = cb('A3', 'Apt Hall', 320, 645, 55, 38, 'ashesi', { wallH: 36, accent: '#7a1f2b', desc: 'Apt Hall is an academic hall with classrooms and teaching spaces.' });
@@ -190,7 +190,7 @@ W.decor.push({ kind: 'flagpoles', x: CX(300), y: CY(778) });
 const P = {};
 P.gate = addPlace({ id: 'gate', name: 'Main University Checkpoint', x: CX(14), y: CY(640), type: 'gate' });
 P.ashStop = addPlace({ id: 'st_ashesi', name: 'Ashesi Gate Trotro & Taxi Stop', x: CX(-30), y: CY(588), type: 'station', station: 'ashesi' });
-P.radichel = placeAtBuilding(B.A1, 'A1', 'class');
+P.radichel = placeAtBuilding(B.A1, 'A1', 'admin');
 P.library = placeAtBuilding(B.A2, 'A2', 'library');
 P.apt = placeAtBuilding(B.A3, 'A3', 'class');
 P.jackson = placeAtBuilding(B.A4, 'A4', 'class');

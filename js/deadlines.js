@@ -18,7 +18,7 @@ const SI = (() => {
   return o;
 })();
 const EXAMS = {
-  [SI.mid]: { key: 'mid', name: 'midterm exam', place: 'Radichel Hall (A1)' },
+  [SI.mid]: { key: 'mid', name: 'midterm exam', place: 'the STEM Building (A11)' },
   [SI.fin]: { key: 'fin', name: 'final exam', place: 'the King Engineering Building (A7)' },
 };
 function DL$() { return (G.flags.dl = G.flags.dl || { exam: {}, stall: null }); }
@@ -141,10 +141,10 @@ function chapterOneTick() {
     advanceStory();
   } else if (i === SI.din && (d > 0 || h >= 21)) {
     G.flags.missedDinner = true;
-    message(COMP.buddy.name, `You didn't make it to dinner. Hope you're okay! Quick survival guide: your class schedule is on your phone (P), and classes start Monday at 8:00 with Leadership in Radichel Hall 209 (A1). Akorno and Hallmark Café are open 07:00–21:00. Message me anytime!`);
+    message(COMP.buddy.name, `You didn't make it to dinner. Hope you're okay! Quick survival guide: your class schedule is on your phone (P), and classes start Monday at 8:00 with Leadership in STEM Building 204 (A11). Akorno and Hallmark Café are open 07:00–21:00. Message me anytime!`);
     advanceStory();
   } else if (i === SI.sleep && d >= 1 && h >= 6) {
-    message(COMP.buddy.name, "Good morning! First class: Leadership at 8:00 in Radichel Hall 209 (A1). Don't be late! 🙌");
+    message(COMP.buddy.name, "Good morning! First class: Leadership at 8:00 in STEM Building 204 (A11). Don't be late! 🙌");
     advanceStory();
   }
 }

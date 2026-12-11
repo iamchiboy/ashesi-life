@@ -1082,6 +1082,15 @@ async function placeMenu(pl) {
   if (t === 'info') return say(null, PLACE_INFO[pl.id] || desc || pl.name);
   if (t === 'gate') return say('officer', U.pick(Math.random, ['Akwaaba! All visitors must sign in here.', 'Security is 24/7 on this hill. Sleep well, student.', 'Trotros to Kwabenya stop just outside the gate. Taxis too.']));
   if (t === 'porters') return say('porter', U.pick(Math.random, ["Your room is in " + hallName() + ". If anything is spoiled, come and see me.", 'Each hall cluster has its own highlight colour. Did you notice?', 'Some students live off-campus in Berekuso, but the halls are the best!']));
+  if (t === 'admin') {
+    const items = [];
+    if (typeof oriMakeupItem === 'function') { const mu = oriMakeupItem(); if (mu) items.push(mu); }
+    items.push({ label: 'Visit the administrative offices', sub: 'Registry · Finance · Student Life', act: () => adminOffices() });
+    items.push({ label: 'About this building', act: () => say(null, desc) });
+    const pick = await menu(`🏢 ${pl.name} <span class="code">${pl.code}</span>`, 'Registry, Finance and the Office of Student Life', items);
+    if (pick >= 0) await items[pick].act();
+    return;
+  }
   if (t === 'class') {
     const c = activeClassAt(pl.id);
     const items = [];
@@ -1092,8 +1101,6 @@ async function placeMenu(pl) {
       items.unshift({ label: `⏳ Wait for ${N.name}`, sub: `You're early! It starts at ${clockStr(next.start)} in ${N.room}. Relax until ${clockStr(next.start - 15)}, then take your seat`, star: true, act: async () => { await rest('', Math.round(next.start - 15 - G.time), { stress: -2 }, '⏳ Waiting for class…'); if (activeClassAt(pl.id)) await attendClass(next); } });
     }
     items.push({ label: 'Study in an empty classroom (1–2h)', act: () => studySession(pl.name) });
-    if (pl.id === 'A1' && typeof oriMakeupItem === 'function') { const mu = oriMakeupItem(); if (mu) items.unshift(mu); }
-    if (pl.id === 'A1') items.push({ label: 'Visit the administrative offices', sub: 'Registry · Finance · Student Life', act: () => adminOffices() });
     if (pl.id === 'A4') items.push({ label: 'Join a campus activity (1h)', sub: hourNow() >= 17 ? 'Clubs and societies meet here in the evenings' : 'Clubs meet from 17:00', disabled: hourNow() < 17 || hourNow() > 22, why: 'Clubs and societies meet in Jackson Hall from 17:00 to 22:00.', act: () => campusActivity() });
     if (pl.id === 'A7') items.push({ label: 'Use the engineering labs (1–2h)', sub: 'Circuits, sensors and test rigs', act: async () => { const hr = await pickStudyHours('Engineering lab session'); if (!hr) return; const a = 6 * hr, b = 2 * hr; G.know.eng = Math.min(100, (G.know.eng || 0) + a); G.know.calc = Math.min(100, (G.know.calc || 0) + b); await rest('', hr * 60, { energy: -5 * hr, stress: hr }, '🔌 Testing circuits in the engineering lab…'); toast(`🧠 Engineering +${a}, Calculus +${b}`, 'good'); } });
     items.push({ label: 'About this building', act: () => say(null, desc) });
@@ -1305,7 +1312,7 @@ const STORY = [
       await say('buddy', hm ? 'Good choice! Their grilled chicken is solid, and the crepes are cheap. First meal is on me. Welcome gift!' : 'Good choice! Jollof at Akorno is serious. First meal is on me. Welcome gift!');
       await say('buddy', `Tomorrow try ${hm ? 'Akorno next door for local food' : 'Hallmark Café next door for continental food'}. Most of us switch between the two.`);
       addStat('hunger', 60);
-      await say('buddy', 'Quick survival guide: classes are in Radichel, Apt, Jackson, Nutor, Databank and King Engineering. Check your schedule on your phone. Press P.');
+      await say('buddy', 'Quick survival guide: classes are in the STEM Building, Apt, Jackson, Nutor, Databank and King Engineering. Radichel Hall is the admin building. Check your schedule on your phone. Press P.');
       await say('buddy', 'Berekuso village is just down the road past the gate. Be respectful, we\'re guests on their land. Trotros to Accra leave from the gate and from Berekuso station.');
       await say('buddy', 'Money: you get an allowance every Monday, the library has work-study jobs, and if you\'re brave… start a business. That\'s how people here make real money.');
       const c = await choose('buddy', 'Anything you want to ask?', ['"How do I keep my grades up?"', '"What\'s the social life like?"', '"How do people start businesses here?"']);
@@ -1313,12 +1320,12 @@ const STORY = [
       else if (c === 1) { addStat('social', 6); await say('buddy', 'Football and basketball at the Sports Centre, game nights at Bliss Lounge, Osu on weekends, and the sunsets from Founders Plaza. You\'ll love it.'); }
       else { G.know.fde += 8; await say('buddy', 'Take FDE seriously, Foundations of Design & Entrepreneurship. Then go to the EISC, the Entrepreneurship Centre. They fund student ventures!'); }
       advanceTime(50);
-      await say('buddy', "It's late. Go and rest, classes start tomorrow at 8am. Leadership seminar in Radichel Hall 209!");
+      await say('buddy', "It's late. Go and rest, classes start tomorrow at 8am. Leadership seminar in the STEM Building, room 204!");
     },
   },
   { // 4
     chap: 1, obj: () => `Go back to ${hallName()} and sleep. Classes start tomorrow!`, target: () => G.hall,
-    arrive: async () => { await sleepUntil(7); message(COMP.buddy.name.split(' ')[0], 'Good morning! First class: Leadership at 8:00 in Radichel Hall 209 (A1). Don\'t be late! 🙌'); },
+    arrive: async () => { await sleepUntil(7); message(COMP.buddy.name.split(' ')[0], 'Good morning! First class: Leadership at 8:00 in STEM Building 204 (A11). Don\'t be late! 🙌'); },
   },
   { // 5
     chap: 2, obj: () => {
@@ -1430,7 +1437,7 @@ const STORY = [
   },
   { // 16
     chap: 5, obj: () => `Midterms are coming: study sessions (${Math.min(2, G.counters.study - G.story.base)}/2) at the library or any classroom`,
-    onStart: () => { G.story.base = G.counters.study; message('Dr. Abena Owusu', 'Reminder: midterm exams are next week. Written under the Honor Code in Radichel Hall. Prepare well.'); },
+    onStart: () => { G.story.base = G.counters.study; message('Dr. Abena Owusu', 'Reminder: midterm exams are next week. Written under the Honor Code in the STEM Building. Prepare well.'); },
     target: 'A2', check: () => G.counters.study - G.story.base >= 2,
   },
   { // 17
@@ -1447,10 +1454,10 @@ const STORY = [
     },
   },
   { // 18
-    chap: 5, obj: 'Write your midterm exam in Radichel Hall (A1), weekdays 08:00–18:00', target: 'A1',
+    chap: 5, obj: 'Write your midterm exam in the STEM Building (A11), weekdays 08:00–18:00', target: 'A11',
     avail: () => (!isWeekday() || hourNow() < 8 || hourNow() > 18 ? 'The exam hall opens on weekdays between 08:00 and 18:00.' : null),
     arrive: async () => {
-      await fade('📝 Midterm Exam: Radichel Hall', 1300);
+      await fade('📝 Midterm Exam: STEM Building', 1300);
       await say(null, 'There is no invigilator. Just you, the paper, and the Honor Code pledge written at the top: "I will not lie, cheat or steal, nor tolerate those who do."');
       const cheat = G.flags.honor === 'cheated';
       const s = await quiz('mixed', 5, 'Midterm Exam', { cheat });

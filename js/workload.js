@@ -328,7 +328,7 @@ function workPlannerHTML() {
   }
   // exams from the story
   const si = G.story.i;
-  if (si >= 16 && si <= 18) rows.push('<div class="wk exam"><div class="wkt">🎓 Mid-semester exam</div><div class="wks"><span>Radichel Hall (A1), weekdays 08:00–17:00 · revise first!</span></div></div>');
+  if (si >= 16 && si <= 18) rows.push('<div class="wk exam"><div class="wkt">🎓 Mid-semester exam</div><div class="wks"><span>STEM Building (A11), weekdays 08:00–18:00 · revise first!</span></div></div>');
   if (si >= 23 && si <= 25) rows.push('<div class="wk exam"><div class="wkt">🎓 Final exam</div><div class="wks"><span>King Engineering Building (A7), weekdays · revise first!</span></div></div>');
   const grades = (a) => (a.length ? Math.round((a.reduce((s, x) => s + x, 0) / a.length) * 100) + '%' : '—');
   return `<h3>📋 Tasks & Deadlines</h3>

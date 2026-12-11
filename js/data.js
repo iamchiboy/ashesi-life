@@ -11,7 +11,7 @@ const MAJORS = [
 ];
 
 const COURSES = {
-  lead: { name: 'Leadership Seminar I', short: 'Leadership', place: 'A1', room: 'Radichel Hall 209', lecturer: 'drOwusu' },
+  lead: { name: 'Leadership Seminar I', short: 'Leadership', place: 'A11', room: 'STEM Building 204', lecturer: 'drOwusu' },
   comm: { name: 'Written & Oral Communication', short: 'Communication', place: 'A3', room: 'Apt Hall 104', lecturer: 'msQuaye' },
   calc: { name: 'Pre-Calculus & Calculus', short: 'Calculus', place: 'A4', room: 'Jackson Hall 115', lecturer: 'mrTetteh' },
   fde: { name: 'Foundations of Design & Entrepreneurship', short: 'FDE', place: 'A8', room: 'Nutor Hall 100', lecturer: 'mrAsare' },
