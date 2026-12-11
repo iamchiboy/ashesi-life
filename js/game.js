@@ -959,17 +959,28 @@ async function attendClass(c) {
   addStat('stress', PACE.classStress);
   toast(`📘 Class done: ${Math.round(score * 100)}% on the quiz. GPA: ${gpa() != null ? gpa().toFixed(2) : '—'}`);
 }
-async function studySession(where, hours = 2) {
+// how long to study or work: 1 or 2 hours, chosen each time (max caps it, e.g. 1h left on a task)
+async function pickStudyHours(what, max = 2) {
+  if (max <= 1) return 1;
+  const pick = await menu(`⏱️ How long?`, what, [
+    { label: '1 hour: a quick session', sub: 'Less progress, less tiring' },
+    { label: '2 hours: deep focus', sub: 'Twice the progress, a bit more stress' },
+  ]);
+  return pick < 0 ? 0 : pick + 1;
+}
+async function studySession(where, hours) {
   const cs = activeCourses();
-  const pick = await menu(`📖 Study at ${where}`, `Pick a course. ${hours}h of focused study. Higher knowledge removes wrong answers in quizzes.`, cs.map((k) => ({ label: COURSES[k].name, right: `${Math.round(G.know[k] || 0)}/100` })));
+  const pick = await menu(`📖 Study at ${where}`, `Pick a course, then study for 1 or 2 hours. Higher knowledge removes wrong answers in quizzes.`, cs.map((k) => ({ label: COURSES[k].name, right: `${Math.round(G.know[k] || 0)}/100` })));
   if (pick < 0) return false;
   const k = cs[pick];
   if (G.stats.energy < 10) { toast('Too tired to study. Get some sleep or coffee.', 'warn'); return false; }
-  await fade(`📖 Studying ${COURSES[k].short}…`, 1100);
-  const gain = G.stats.energy > 30 ? 22 : 12;
+  hours = hours || await pickStudyHours(`Studying ${COURSES[k].name}`);
+  if (!hours) return false;
+  await fade(`📖 Studying ${COURSES[k].short} for ${hours}h…`, 1100);
+  const gain = Math.round((G.stats.energy > 30 ? 22 : 12) * hours / 2);
   G.know[k] = Math.min(100, (G.know[k] || 0) + gain);
   advanceTime(hours * 60, { work: 1.3 });
-  addStat('stress', 5);
+  addStat('stress', hours >= 2 ? 5 : 3);
   G.counters.study++;
   toast(`🧠 ${COURSES[k].short} knowledge +${gain} (${Math.round(G.know[k])}/100)`, 'good');
   return true;
@@ -1080,10 +1091,10 @@ async function placeMenu(pl) {
       const N = COURSES[next.course];
       items.unshift({ label: `⏳ Wait for ${N.name}`, sub: `You're early! It starts at ${clockStr(next.start)} in ${N.room}. Relax until ${clockStr(next.start - 15)}, then take your seat`, star: true, act: async () => { await rest('', Math.round(next.start - 15 - G.time), { stress: -2 }, '⏳ Waiting for class…'); if (activeClassAt(pl.id)) await attendClass(next); } });
     }
-    items.push({ label: 'Study in an empty classroom (2h)', act: () => studySession(pl.name) });
+    items.push({ label: 'Study in an empty classroom (1–2h)', act: () => studySession(pl.name) });
     if (pl.id === 'A1') items.push({ label: 'Visit the administrative offices', sub: 'Registry · Finance · Student Life', act: () => adminOffices() });
     if (pl.id === 'A4') items.push({ label: 'Join a campus activity (1h)', sub: hourNow() >= 17 ? 'Clubs and societies meet here in the evenings' : 'Clubs meet from 17:00', disabled: hourNow() < 17 || hourNow() > 22, why: 'Clubs and societies meet in Jackson Hall from 17:00 to 22:00.', act: () => campusActivity() });
-    if (pl.id === 'A7') items.push({ label: 'Use the engineering labs (2h)', sub: 'Circuits, sensors and test rigs', act: async () => { G.know.eng = Math.min(100, (G.know.eng || 0) + 12); G.know.calc = Math.min(100, (G.know.calc || 0) + 4); await rest('', 120, { energy: -10, stress: 2 }, '🔌 Testing circuits in the engineering lab…'); toast('🧠 Engineering +12, Calculus +4', 'good'); } });
+    if (pl.id === 'A7') items.push({ label: 'Use the engineering labs (1–2h)', sub: 'Circuits, sensors and test rigs', act: async () => { const hr = await pickStudyHours('Engineering lab session'); if (!hr) return; const a = 6 * hr, b = 2 * hr; G.know.eng = Math.min(100, (G.know.eng || 0) + a); G.know.calc = Math.min(100, (G.know.calc || 0) + b); await rest('', hr * 60, { energy: -5 * hr, stress: hr }, '🔌 Testing circuits in the engineering lab…'); toast(`🧠 Engineering +${a}, Calculus +${b}`, 'good'); } });
     items.push({ label: 'About this building', act: () => say(null, desc) });
     const pick = await menu(`🏛️ ${pl.name} <span class="code">${pl.code}</span>`, (next ? `Next class: ${COURSES[next.course].short} in ${COURSES[next.course].room} (${DAYS[next.day % 7]} ${clockStr(next.start)})<br>` : '') + desc, items);
     if (pick >= 0) await items[pick].act();
@@ -1093,7 +1104,7 @@ async function placeMenu(pl) {
   const add = (label, act, o = {}) => opts.push(Object.assign({ label, act }, o));
   switch (t) {
     case 'library':
-      add('Study (2h)', () => studySession('the Warren Library'));
+      add('Study (1–2h)', () => studySession('the Warren Library'));
       if (G.flags.job) add('Work-study shift at the desk (3h)', async () => { await rest('', 180, { energy: -10, stress: 4 }, '📚 Shelving books & helping students…'); earn(90, 'work-study pay'); }, { right: '+GH₵ 90', disabled: S.energy < 15, why: 'Too tired to work.' });
       add('Read about Ashesi history', () => say('librarian', 'Ashesi was founded in 2002 by Patrick Awuah, who left Microsoft to build a university in Ghana that trains ethical, entrepreneurial leaders. Classes began in rented houses in Labone, Accra. The Berekuso campus opened in 2011.'));
       break;
@@ -1141,7 +1152,7 @@ async function placeMenu(pl) {
       add('About this space', () => say(null, pl.b.desc));
       break;
     case 'workshop':
-      add('Work on engineering coursework (2h)', async () => { if (S.energy < 15) return toast('Too tired.', 'warn'); G.know[G.track] = Math.min(100, (G.know[G.track] || 0) + 10); G.know.fde = Math.min(100, G.know.fde + 5); await rest('', 120, { energy: -12, stress: -5 }, '🛠️ Drilling, filing and soldering…'); toast(`🧠 ${COURSES[G.track].short} +10, FDE +5`, 'good'); });
+      add('Work on engineering coursework (1–2h)', async () => { if (S.energy < 15) return toast('Too tired.', 'warn'); const hr = await pickStudyHours('Engineering coursework'); if (!hr) return; const a = 5 * hr, b = Math.round(2.5 * hr); G.know[G.track] = Math.min(100, (G.know[G.track] || 0) + a); G.know.fde = Math.min(100, G.know.fde + b); await rest('', hr * 60, { energy: -6 * hr, stress: Math.round(-2.5 * hr) }, '🛠️ Drilling, filing and soldering…'); toast(`🧠 ${COURSES[G.track].short} +${a}, FDE +${b}`, 'good'); });
       add('About this space', () => say(null, pl.b.desc));
       break;
     case 'hangout':
@@ -1158,7 +1169,7 @@ async function placeMenu(pl) {
       break;
     case 'legon':
       add('Visit a friend at UG (2h)', () => rest('', 120, { social: 15, stress: -10 }, '🏫 Walking around Legon with a friend…'));
-      add('Study at Balme Library (2h)', () => studySession('Balme Library'));
+      add('Study at Balme Library (1–2h)', () => studySession('Balme Library'));
       break;
     case 'mall':
       add('Watch a movie (2.5h)', async () => { if (spend(60, 'the movie')) await rest('', 150, { stress: -30, social: 5 }, '🎬 Popcorn & a blockbuster…'); }, { right: 'GH₵ 60' });

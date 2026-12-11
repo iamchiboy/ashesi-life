@@ -149,7 +149,7 @@ function buildHallRoom(pl) {
   if (hourNow() > 6 && hourNow() < 23.5) room.people.push(person(395, 178, rm.look, 3, { key: 'roommate', name: rm.name, seated: true, pool: 'roommate' }));
   else room.people.push(person(545, 230, rm.look, 0, { key: 'roommate', name: rm.name, asleep: true }));
   room.spots.push({ x: 150, y: 260, label: 'Your bed', main: true });
-  room.spots.push({ x: 225, y: 178, label: 'Study at your desk (2h)', act: () => studySession('your room') });
+  room.spots.push({ x: 225, y: 178, label: 'Study at your desk (1–2h)', act: () => studySession('your room') });
   return room;
 }
 

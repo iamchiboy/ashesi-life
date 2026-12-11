@@ -154,16 +154,17 @@ function closeTask(t, grade, how) {
 // ------------------------------------------------------------ DOING THE WORK
 // replaces the study menu: work on a task, or revise a course for exams
 const _wk_studySession = studySession;
-studySession = async function (where, hours = 2) {
+studySession = async function (where, hours) {
   if (!workActive()) return _wk_studySession(where, hours);
   const w = W$();
   const tasks = w.tasks.filter((t) => t.type === 'asg' || (t.type === 'group' && t.prog < t.hours));
   const items = tasks.map((t) => ({ label: `📝 ${t.title}`, sub: `${t.type === 'group' ? 'Your part of the group project · ' : ''}${Math.round(t.prog * 10) / 10}/${t.hours}h done · due ${dueStr(t.due)} (${timeLeftStr(t.due)})`, star: t.due - G.time < 24 * 60, task: t }));
   items.push({ label: '📖 Revise a course for quizzes and exams', sub: 'Raises your knowledge, which makes quizzes and exams easier' });
-  const pick = await menu(`📚 Work at ${where}`, tasks.length ? `You have ${tasks.length} task${tasks.length > 1 ? 's' : ''} on your plate. Each session is ${hours}h of focused work.` : 'No assignments right now. Revise for upcoming quizzes and exams.', items);
+  const pick = await menu(`📚 Work at ${where}`, tasks.length ? `You have ${tasks.length} task${tasks.length > 1 ? 's' : ''} on your plate. You choose 1 or 2 hours of focused work.` : 'No assignments right now. Revise for upcoming quizzes and exams.', items);
   if (pick < 0) return false;
   const it = items[pick];
   if (!it.task) return _wk_studySession(where, hours);
+  if (!hours) { hours = await pickStudyHours(`Working on ${it.task.title}`, Math.ceil(it.task.hours - it.task.prog - 1e-6)); if (!hours) return false; }
   return workOnTask(it.task, hours);
 };
 async function workOnTask(t, hours) {
@@ -177,7 +178,7 @@ async function workOnTask(t, hours) {
   t.prog += h;
   advanceTime(h * 60, { work: 1.35 });
   addStat('stress', 3);
-  G.know[t.course] = Math.min(100, k + 6);
+  G.know[t.course] = Math.min(100, k + Math.round(3 * h));
   G.counters.study++;
   if (t.prog >= t.hours - 1e-6) {
     if (t.type === 'asg') {
