@@ -1092,6 +1092,7 @@ async function placeMenu(pl) {
       items.unshift({ label: `⏳ Wait for ${N.name}`, sub: `You're early! It starts at ${clockStr(next.start)} in ${N.room}. Relax until ${clockStr(next.start - 15)}, then take your seat`, star: true, act: async () => { await rest('', Math.round(next.start - 15 - G.time), { stress: -2 }, '⏳ Waiting for class…'); if (activeClassAt(pl.id)) await attendClass(next); } });
     }
     items.push({ label: 'Study in an empty classroom (1–2h)', act: () => studySession(pl.name) });
+    if (pl.id === 'A1' && typeof oriMakeupItem === 'function') { const mu = oriMakeupItem(); if (mu) items.unshift(mu); }
     if (pl.id === 'A1') items.push({ label: 'Visit the administrative offices', sub: 'Registry · Finance · Student Life', act: () => adminOffices() });
     if (pl.id === 'A4') items.push({ label: 'Join a campus activity (1h)', sub: hourNow() >= 17 ? 'Clubs and societies meet here in the evenings' : 'Clubs meet from 17:00', disabled: hourNow() < 17 || hourNow() > 22, why: 'Clubs and societies meet in Jackson Hall from 17:00 to 22:00.', act: () => campusActivity() });
     if (pl.id === 'A7') items.push({ label: 'Use the engineering labs (1–2h)', sub: 'Circuits, sensors and test rigs', act: async () => { const hr = await pickStudyHours('Engineering lab session'); if (!hr) return; const a = 6 * hr, b = 2 * hr; G.know.eng = Math.min(100, (G.know.eng || 0) + a); G.know.calc = Math.min(100, (G.know.calc || 0) + b); await rest('', hr * 60, { energy: -5 * hr, stress: hr }, '🔌 Testing circuits in the engineering lab…'); toast(`🧠 Engineering +${a}, Calculus +${b}`, 'good'); } });
@@ -1217,6 +1218,7 @@ async function adminOffices() {
     await say({ name: 'Finance Officer', role: 'Radichel Hall', look: { skin: '#6b4429', hair: 'braids', hairColor: '#111', top: '#2e6b8a', bottom: '#222', bottomType: 'skirt', female: true } }, 'Ashesi supports students who need help with costs. Fill this form… Approved! A small grant for books and living costs.');
     G.flags.aid = true; earn(500, 'financial aid');
   } else if (pick === 2) {
+    if (typeof oriOfficeCatchup === 'function' && await oriOfficeCatchup()) return;
     await say({ name: 'Student Life Officer', role: 'Radichel Hall', look: { skin: '#4a2f1d', hair: 'puff', hairColor: '#111', top: '#8e44ad', bottom: '#222', bottomType: 'skirt', female: true } }, 'Clubs and societies meet in Jackson Hall (A4) every evening from 5pm. Debate, robotics, Model UN, faith groups, drama… join something!');
   }
 }
