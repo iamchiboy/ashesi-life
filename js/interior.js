@@ -210,14 +210,6 @@ function drawRoomGuide(gd, lx, ly, t) {
   const tw = ctx.measureText(text).width + 12, ty = s.y - 70 + bob;
   ctx.fillStyle = 'rgba(90,21,32,0.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s.x - tw / 2, ty - 8, tw, 16, 8) : ctx.rect(s.x - tw / 2, ty - 8, tw, 16); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.fillText(text, s.x, ty + 0.5);
-  // arrow beside the player pointing to the spot when it is not close
-  const d = U.dist(lx, ly, s.x, s.y);
-  if (strong && d > 70) {
-    const a = Math.atan2(s.y - ly, s.x - lx), r = 30, ax = lx + Math.cos(a) * r, ay = ly - 14 + Math.sin(a) * r;
-    ctx.translate(ax, ay); ctx.rotate(a); ctx.scale(1.6, 1.6); ctx.lineWidth = 1.5;
-    ctx.globalAlpha = 0.75 + Math.sin(t * 6) * 0.25;
-    ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-2, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
   ctx.restore();
 }
 async function enterInterior(pl) {
@@ -230,7 +222,7 @@ async function enterInterior(pl) {
   if (window.FX) FX.snapCamera();
   banner(room.title, room.sub);
   const gd = roomGuide(room);
-  if (gd && gd.strong) setTimeout(() => { if (G.inside === room) toast(`Follow the yellow arrow to <b>${gd.text.replace(/^\S+\s/, '')}</b>, then press E there.`, 'obj'); }, 900);
+  if (gd && gd.strong) setTimeout(() => { if (G.inside === room) toast(`Walk to the yellow marker: <b>${gd.text.replace(/^\S+\s/, '')}</b>, then press E there.`, 'obj'); }, 900);
 }
 async function exitInterior(quick) {
   const room = G.inside;
