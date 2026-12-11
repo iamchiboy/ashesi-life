@@ -1902,7 +1902,7 @@ $('ccStart').onclick = () => {
   G.track = MAJORS.find((m) => m.id === G.major).track;
   COMP = companions(G.gender);
   showScreen('intro');
-  $('introText').innerHTML = `<p>August 2026.</p><p>For months, ${G.name} checked their email every morning. Then it came: <b>"Congratulations! You have been admitted to Ashesi University, ${MAJORS.find((m) => m.id === G.major).name}."</b></p><p>Today, Mum and Dad are driving ${G.name} up from Accra, through Kwabenya and up the winding road past Berekuso village, the boot full of suitcases, a bucket and enough gari and shito for a whole semester. Then the hill comes into view: stone buildings, terracotta roofs, and all of Accra spread out below.</p><p>A new life starts now.</p>`;
+  $('introText').innerHTML = `<p>August 2026.</p><p>For months, ${G.name} checked their email every morning. Then it came: <b>"Congratulations! You have been admitted to Ashesi University, ${MAJORS.find((m) => m.id === G.major).name}."</b></p><p>Today, Mum and Dad are driving ${G.name} up from Accra, through Kwabenya and up the winding road past Berekuso village, the boot full of suitcases, a bucket and enough snacks (biscuits, cereal, noodles and chocolate) to last a whole semester. Then the hill comes into view: stone buildings, terracotta roofs, and all of Accra spread out below.</p><p>A new life starts now.</p>`;
 };
 $('introGo').onclick = () => beginPlay(false);
 function beginPlay(loaded) {

@@ -145,7 +145,7 @@ async function arrivalScene() {
     await arrWait(700);
     dad.faceX = mum.faceX = G.player.x; dad.faceY = mum.faceY = G.player.y;
     await arrSay(P.dad, 'Here we are. Ashesi University. When I was your age, I could only dream of a place like this.');
-    await arrSay(P.mum, 'Look at that view, the whole of Accra down there! Have you got everything? Your bucket, your gari, your shito… I put extra in the blue bag.');
+    await arrSay(P.mum, 'Look at that view, the whole of Accra down there! Have you got everything? Your bucket, your cereal, your biscuits, your noodles… I put extra snacks in the blue bag.');
     await arrSay(P.dad, 'Remember whose child you are. Work hard, be honest, and respect everyone, from the security man at the gate to the professors.');
     await arrSay(P.mum, "And eat properly! Don't skip meals because of books. If anything worries you, anything at all, call me. Any time.");
     const c = await choose(P.mum, 'Mum is trying very hard not to cry.', ['"I\'ll make you proud. I promise."', '"I\'ll call you every Sunday, Mum."', '"Mum, Dad… I\'m not a kid anymore 😅"']);

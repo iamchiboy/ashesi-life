@@ -294,7 +294,7 @@ const ROOM_LINES = {
   diner: ['The food today is sweet, try it!', 'Akorno or Hallmark tomorrow? We always argue about this.', 'Sit with us! We are talking about the football final.', 'I came for food, stayed for gist.'],
   queue: ['This queue is long, but the red-red is worth it.', 'They say the kelewele finishes fast. Hurry!'],
   server: ['Next! What will you take today?', 'Jollof or waakye, my dear?', 'Fresh kelewele just came out.'],
-  akServer: ['Next! Jollof, waakye or banku today?', 'The okro stew is fresh, my dear.', 'Take some shito with it!'],
+  akServer: ['Next! Jollof, waakye or banku today?', 'The okro stew is fresh, my dear.', 'Grab a drink and a snack with it!'],
   hmServer: ['Welcome to Hallmark! What can I get you?', 'The grilled chicken just came off the grill.', 'Crepes or a smoothie with that?'],
   speaker: ['Thank you for coming! Ask me anything.', 'When I sat where you are sitting, I had no idea what I wanted to build.', 'Ethics is not a class you pass. It is how you live.'],
   audience: ['This speaker is so inspiring.', 'I have a question for the Q&A. Should I ask it?', 'One more Passport Event and I have my five for the year!'],
