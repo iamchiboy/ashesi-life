@@ -653,6 +653,7 @@ function placeCar(c) {
 function updateCars(dt) {
   const px = G.player.x, py = G.player.y;
   for (const c of CARS) {
+    if (c.static || c.script) continue; // parked cars and scripted (cutscene) cars move themselves
     const far = Math.abs(c.x - px) > 2200 || Math.abs(c.y - py) > 1800;
     let target = c.maxSpd;
     if (!far) {
@@ -1901,14 +1902,15 @@ $('ccStart').onclick = () => {
   G.track = MAJORS.find((m) => m.id === G.major).track;
   COMP = companions(G.gender);
   showScreen('intro');
-  $('introText').innerHTML = `<p>August 2026.</p><p>For months, ${G.name} checked their email every morning. Then it came: <b>"Congratulations! You have been admitted to Ashesi University, ${MAJORS.find((m) => m.id === G.major).name}."</b></p><p>Today, after a long trotro ride from Accra through Kwabenya, up the winding road past Berekuso village, the hill finally comes into view: stone buildings, terracotta roofs, and all of Accra spread out below.</p><p>A new life starts now.</p>`;
+  $('introText').innerHTML = `<p>August 2026.</p><p>For months, ${G.name} checked their email every morning. Then it came: <b>"Congratulations! You have been admitted to Ashesi University, ${MAJORS.find((m) => m.id === G.major).name}."</b></p><p>Today, Mum and Dad are driving ${G.name} up from Accra, through Kwabenya and up the winding road past Berekuso village, the boot full of suitcases, a bucket and enough gari and shito for a whole semester. Then the hill comes into view: stone buildings, terracotta roofs, and all of Accra spread out below.</p><p>A new life starts now.</p>`;
 };
 $('introGo').onclick = () => beginPlay(false);
 function beginPlay(loaded) {
   showScreen(null);
   G.mode = 'play';
   $('hud').classList.add('show');
-  if (!loaded) {
+  if (!loaded && typeof arrivalScene === 'function') arrivalScene();
+  else if (!loaded) {
     G.time = 14 * 60 + 10; G.classChecked = G.time; G.lastDay = 0;
     setPlayerPos(...roadsideNear(CX(-34), CY(596)));
     G.player.dir = 2;
@@ -1954,7 +1956,7 @@ function render(dt) {
   for (const n of NPCS) if (U.inRect(n.x, n.y, vpad)) list.push({ y: n.y, f: () => ART.drawPerson(ctx, n.x, n.y, n.look, n.dir, n.walk, { scale: n.scale || 1, moving: n.going || (n.mode !== 'stand' && !(n.idle > 0) && !(n.talkT > 0)) }) });
   for (const c of CARS) if (U.inRect(c.x, c.y, vpad)) list.push({ y: c.y + 8, f: () => { ART.drawCar(ctx, c); if (c.honkShow > 0) { ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BEEP!', c.x, c.y - 24); } } });
   for (const a of ACTORS) if (U.inRect(a.x, a.y, vpad)) list.push({ y: a.y, f: () => ART.drawPerson(ctx, a.x, a.y, a.look, a.dir, a.walk, { moving: a.moving }) });
-  if (G.mode === 'play') list.push({ y: G.player.y, f: () => ART.drawPerson(ctx, G.player.x, G.player.y, G.look, G.player.dir, G.player.walk, { moving: G.player.moving }) });
+  if (G.mode === 'play' && !G.hidePlayer) list.push({ y: G.player.y, f: () => ART.drawPerson(ctx, G.player.x, G.player.y, G.look, G.player.dir, G.player.walk, { moving: G.player.moving }) });
   list.sort((a, b) => a.y - b.y);
   for (const d of list) d.f();
   for (const d of W.decor) if (U.inRect(d.x, d.y, vpad)) ART.drawDecorTop(ctx, d, t);
@@ -2053,6 +2055,7 @@ function drawLabels(view, z) {
 }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function drawTargetMarkers(view, t) {
+  if (G.hidePlayer) return; // cutscene
   const tgt = currentTarget();
   if (!tgt) return;
   const px = G.player.x, py = G.player.y - 14;

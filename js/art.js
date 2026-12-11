@@ -588,6 +588,7 @@ ART.drawCar = function (ctx, c) {
   }
   ctx.fillStyle = '#151515'; ctx.fillRect(-L / 2 + 6, -Wd / 2 - 2, 9, 3); ctx.fillRect(L / 2 - 15, -Wd / 2 - 2, 9, 3); ctx.fillRect(-L / 2 + 6, Wd / 2 - 1, 9, 3); ctx.fillRect(L / 2 - 15, Wd / 2 - 1, 9, 3);
   ctx.fillStyle = c.color; rr(ctx, -L / 2, -Wd / 2, L, Wd, 5); ctx.fill();
+  if (c.roofBags) { ctx.fillStyle = '#333'; ctx.fillRect(-L / 2 + 13, -Wd / 2 + 2, L - 28, 1.5); ctx.fillRect(-L / 2 + 13, Wd / 2 - 3.5, L - 28, 1.5); }
   if (c.kind === 'taxi') { ctx.fillStyle = '#f2b51b'; ctx.fillRect(-L / 2, -Wd / 2, 9, Wd); ctx.fillRect(L / 2 - 9, -Wd / 2, 9, Wd); }
   if (c.kind === 'trotro') {
     ctx.fillStyle = c.stripe; ctx.fillRect(-L / 2, -2, L, 4);
@@ -631,6 +632,22 @@ ART.drawDecor = function (ctx, d, t) {
       break;
     }
     case 'blackstar': break;
+    case 'welcomeDesk': {
+      // move-in day check-in table: maroon cloth, papers, a water dispenser and a sign
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(d.x - 34, d.y - 2, 72, 10);
+      ctx.fillStyle = '#7a1f2b'; ctx.fillRect(d.x - 36, d.y - 16, 72, 16);
+      ctx.fillStyle = '#d9a441'; ctx.fillRect(d.x - 36, d.y - 16, 72, 2);
+      ctx.fillStyle = '#f4f1ea'; ctx.fillRect(d.x - 28, d.y - 15, 12, 8); ctx.fillRect(d.x - 12, d.y - 14, 10, 7);
+      ctx.fillStyle = '#2b6cb0'; ctx.fillRect(d.x + 18, d.y - 26, 8, 12); ctx.fillStyle = '#cfe8ff'; ctx.fillRect(d.x + 19, d.y - 34, 6, 8);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 6px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('FRESHERS CHECK-IN', d.x - 4, d.y - 4);
+      break;
+    }
+    case 'luggage': {
+      const cols = ['#2c3e50', '#c0392b', '#1f6f8b'];
+      for (let k = 0; k < (d.n || 2); k++) { ctx.fillStyle = cols[(k + (d.c || 0)) % 3]; ctx.fillRect(d.x + k * 9, d.y - 12, 8, 12); ctx.fillStyle = '#222'; ctx.fillRect(d.x + k * 9 + 3, d.y - 15, 2, 3); }
+      if (d.bucket) { ctx.fillStyle = '#e67e22'; ctx.fillRect(d.x - 10, d.y - 8, 8, 8); ctx.fillStyle = '#d35400'; ctx.fillRect(d.x - 11, d.y - 9, 10, 2); }
+      break;
+    }
     case 'stage': {
       ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(d.x - 50, d.y - 10, 104, 26);
       ctx.fillStyle = '#5a1520'; ctx.fillRect(d.x - 52, d.y - 14, 104, 22);

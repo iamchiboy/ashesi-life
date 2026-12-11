@@ -67,6 +67,7 @@
   .toast.good { border-left: 4px solid #2ecc71; } .toast.warn { border-left: 4px solid #e74c3c; } .toast.obj { border-left: 4px solid #ffd400; background: rgba(90,21,32,.95); }
   .toast.out { opacity: 0; transform: translateY(-10px); }
   .toast small { opacity: .7; }
+  body.cutscene #objective, body.cutscene #minimapWrap, body.cutscene #keys { display: none !important; }
   .toast.digest { text-align: left; line-height: 1.55; max-width: min(92vw, 460px); }
   @keyframes tin { from { opacity: 0; transform: translateY(-10px); } }
   /* dialog */
@@ -424,6 +425,7 @@
 <script src="js/feedback.js"></script>
 <script src="js/calm.js"></script>
 <script src="js/deadlines.js"></script>
+<script src="js/arrival.js"></script>
 <script>(function () { var l = document.getElementById('loading'); if (l) { l.style.transition = 'opacity .4s'; l.style.opacity = 0; setTimeout(function () { l.remove(); }, 450); } })();</script>
 </body>
 </html>

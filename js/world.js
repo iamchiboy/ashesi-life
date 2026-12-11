@@ -172,6 +172,8 @@ B.H1 = pairHall('H1', 'Sutherland Hall', 380, 793);
 B.H2 = pairHall('H2', 'Amu Hall', 465, 776);
 B.H5 = pairHall('H5', 'Oteng Korankye II Hall', 385, 858);
 B.H6 = pairHall('H6', 'Sisulu Hall', 472, 864);
+// Students Car Park, in front of Sisulu Hall (freshers are dropped off here on move-in day)
+addArea({ kind: 'parking', code: 'P1', name: 'Students Car Park', x: CX(462), y: CY(900), w: 76 * 3, h: 26 * 3 });
 B.H3 = clusterHall('H3', 'Mathaai Hall', 584, 738);
 B.H4 = clusterHall('H4', 'Hall 2C', 702, 733);
 B.H7 = clusterHall('H7', 'Tawiah Hall', 588, 870);
